@@ -158,8 +158,8 @@ DeepSeek allows up to 384,000.
 
 **(d) /gemini review: the fourth family.** Gemini 4 Neon through the SAME wrapper, run as headless
 `agy -p` on the user's Google sign-in (Ultra plan). Never the API key: user, 2026-11-30, "it all needs
-to be on the ultra plan everywhere for gauntlet and for the windows box". Headless agy reads files but auto-denies
-edits and shell commands, so the leg stays read-only.
+to be on the ultra plan everywhere for gauntlet and for the windows box". The wrapper runs agy with `--mode plan`,
+which reads files and writes nothing (default headless mode writes files since agy 1.5.21, tested 2026-12-01).
 
 ```bash
 bash ~/.claude/skills/glm/glm-review.sh -b gemini --effort high --max-tokens 65536 \

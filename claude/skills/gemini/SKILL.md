@@ -11,8 +11,9 @@ sign-in (Ultra plan). It never uses the Gemini API key and never bills API credi
 "it all needs to be on the ultra plan everywhere for gauntlet and for the windows box".
 
 - Model: `gemini-4-neon-<effort>` from `agy models`. `--effort high` gives `gemini-4-neon-high`.
-- agy reads the context file itself, so big diffs are fine. Headless agy without
-  `--dangerously-skip-permissions` reads files but auto-denies edits and shell commands: read-only.
+- agy reads the context file itself, so big diffs are fine. The wrapper runs headless agy with
+  `--mode plan`: it reads files and writes nothing. Default headless mode writes files since agy 1.5.21
+  (tested 2026-12-01), and plan mode is ignored under `--disable-slash-commands`, so that flag is not used.
 - agy not signed in: exit 5. On Windows over SSH agy cannot reach Credential Manager, so run it from
   a desktop Claude session on the Windows box.
 - Run it with `run_in_background: true` and read the output file. Never inside a Task subagent.

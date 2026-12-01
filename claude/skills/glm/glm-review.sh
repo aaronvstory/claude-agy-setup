@@ -118,8 +118,8 @@ case "$BACKEND" in
   gemini)
     # Gemini runs through agy on the user's Google sign-in (Ultra plan), never the API key.
     # User, 2026-11-30: "it all needs to be on the ultra plan everywhere for gauntlet and for the windows box".
-    # Headless agy without --dangerously-skip-permissions can read files but auto-denies edits and
-    # shell commands (tested 2026-11-30), so the review stays read-only.
+    # Read-only by --mode plan (see run_agy). Default headless mode stopped denying edits in agy
+    # 1.5.21: it created a file when asked (tested 2026-12-01, Mac and the Windows box).
     AGY="$(command -v agy || echo "$HOME/.local/bin/agy")"
     # agy model ids carry the effort: gemini-4-neon-low|medium|high|xhigh (`agy models`).
     case "$EFFORT" in low|medium|high|xhigh) ;; *) EFFORT=high ;; esac
@@ -255,9 +255,12 @@ run() {
 # hits the Windows 32 KB command-line limit. GEMINI_API_KEY is removed so agy cannot bill credits.
 run_agy() {
   local out rc
-  out="$(env -u GEMINI_API_KEY "$AGY" --model "$MODEL" --disable-slash-commands \
+  # --mode plan keeps it read-only: since agy 1.5.21 headless default mode WRITES files (tested
+  # 2026-12-01). Plan mode is ignored under --disable-slash-commands, so that flag is gone; the fixed
+  # first words keep a brief that starts with "/" from expanding as a slash command.
+  out="$(env -u GEMINI_API_KEY "$AGY" --mode plan --model "$MODEL" \
            --add-dir "$(w "$(dirname "$CTX")")" --print-timeout 0 \
-           -p="$PROMPT
+           -p="Read-only review task. $PROMPT
 
 The material to review is in the file $(w "$CTX") (git diff and/or line-numbered files). Read that
 whole file first. You may read other files in this repository. Do not edit files and do not run shell
