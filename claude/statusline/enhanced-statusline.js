@@ -1256,6 +1256,20 @@ function getWeatherEmoji(condition) {
 }
 
 // Function to get weather (with real API integration)
+// Refresh stale weather/BTC caches in a detached child process, so this render exits at once.
+// An in-process "background" fetch keeps node alive until the request ends (1.6 s measured, up to
+// ~10 s with retries). Antigravity kills a slow statusline command ("signal: killed", 2026-12-01).
+const REFRESH_LOCK = path.join(os.tmpdir(), 'claude-statusline-refresh.lock');
+function refreshCachesDetached() {
+    if (getCachedWeather() && getCachedBitcoin()) return;
+    try { if (Date.now() - fs.statSync(REFRESH_LOCK).mtimeMs < 30000) return; } catch (e) {}
+    try {
+        fs.writeFileSync(REFRESH_LOCK, String(process.pid));
+        require('child_process').spawn(process.execPath, [__filename, '--refresh'],
+            { detached: true, stdio: 'ignore', windowsHide: true }).unref();
+    } catch (e) {}
+}
+
 function getWeather() {
     // Return cached weather synchronously if available, otherwise return fallback
     const cached = getCachedWeather();
@@ -1263,12 +1277,7 @@ function getWeather() {
         return cached.display;
     }
 
-    // Start async fetch in background but don't wait for it
-    fetchRealWeather().catch(() => {
-        // Ignore errors in background fetch
-    });
-
-    return '🌡️ --°'; // Fallback while loading
+    return '🌡️ --°'; // Fallback while loading; refreshCachesDetached() fetches it
 }
 
 // Function to format date and time
@@ -1348,10 +1357,8 @@ async function generateStatusLine() {
                 // CACHE-ONLY reads: never await network fetches (they cause timeouts).
                 // Background refreshes fire-and-forget for next invocation.
                 const weather = getWeather();
-                fetchRealWeather().catch(() => {}); // refresh cache in background
-
                 const btcPrice = getCachedBitcoin() || '₿--k';
-                getBitcoinPrice().catch(() => {}); // refresh cache in background
+                refreshCachesDetached();
 
                 const sessionCost = calculateSessionCost(data);
                 const effortLevel = getEffortLevel(data);
@@ -1519,25 +1526,6 @@ async function generateStatusLine() {
     });
 }
 
-// Preload weather and Bitcoin data in background on script startup
-function preloadData() {
-    // Only fetch if cache is expired or missing
-    const cachedWeather = getCachedWeather();
-    if (!cachedWeather) {
-        fetchRealWeather().catch(() => {
-            // Ignore errors in background preload
-        });
-    }
-
-    // Preload Bitcoin price if not cached
-    const cachedBitcoin = getCachedBitcoin();
-    if (!cachedBitcoin) {
-        getBitcoinPrice().catch(() => {
-            // Ignore errors in background preload
-        });
-    }
-}
-
 // Test function for debugging token calculations
 function testTokenCalculation() {
     // Test with mock data
@@ -1595,6 +1583,10 @@ function detectAndCacheVersion(dataVersion) {
 // Run the status line generator or test
 if (require.main === module) {
     // Check for test mode
+    if (process.argv.includes('--refresh')) {  // the detached child started by refreshCachesDetached()
+        Promise.allSettled([fetchRealWeather(), getBitcoinPrice()]).then(() => process.exit(0));
+        return;
+    }
     if (process.argv.includes('--test')) {
         testTokenCalculation();
         return;
@@ -1647,9 +1639,6 @@ if (require.main === module) {
         }
     }, 3000);
     deadline.unref();
-
-    // Start data preload in background
-    preloadData();
 
     // Generate status line
     generateStatusLine().then(() => {
