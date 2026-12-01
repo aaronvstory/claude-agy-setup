@@ -101,6 +101,7 @@ function createProgressBar(percentage, width = 20) {
 
 // Token estimation based on model type
 const TOKEN_LIMITS = {
+    'gemini': 1048576,   // agy reports 1,048,576 for Gemini 4 Neon (measured 2026-12-01)
     'claude-haiku-4-5': 200000,
     'claude-sonnet-4-6': 1000000,
     'claude-sonnet-4-5': 1000000,
@@ -119,19 +120,31 @@ const TOKEN_LIMITS = {
     'default': 200000
 };
 
+function modelTokenLimit(modelId) {
+    const name = String(modelId || '').toLowerCase();
+    for (const [key, limit] of Object.entries(TOKEN_LIMITS)) {
+        if (name.includes(key)) return limit;
+    }
+    return TOKEN_LIMITS.default;
+}
+
 // Function to read actual token usage from Claude Code transcript
 function getActualTokenUsage(data) {
     // Claude Code reports the real window size and usage. Prefer it over the
     // TOKEN_LIMITS table, which goes stale on every model release.
+    // Antigravity (agy) sends context_window_size 0 for the first renders of a new window. Use the
+    // model's known size then, never the 200K default, and never parse agy's transcript (it is large).
     const cw = data.context_window;
-    if (cw?.context_window_size) {
-        const limit = cw.context_window_size;
+    if (cw && (cw.context_window_size || data.product === 'antigravity')) {
+        const limit = cw.context_window_size || modelTokenLimit(data.model?.id || data.model?.display_name);
         const u = cw.current_usage;
         const used = u
             ? (u.input_tokens || 0) + (u.cache_creation_input_tokens || 0) + (u.cache_read_input_tokens || 0)
             : Math.round(((cw.used_percentage || 0) / 100) * limit);
+        // Percentage from current_usage, so it matches the [used/limit] figure. agy's used_percentage
+        // sums every model call in the turn (46K for a turn whose context was 35K, measured).
         return {
-            percentage: cw.used_percentage ?? (used / limit) * 100,
+            percentage: u ? (used / limit) * 100 : (cw.used_percentage || 0),
             used, limit, is1M: limit >= 1000000, isActual: true
         };
     }
