@@ -38,8 +38,11 @@ def recent_entries():
         return []
     with HISTORY.open("rb") as f:
         f.seek(0, os.SEEK_END)
-        f.seek(max(0, f.tell() - TAIL_BYTES))
-        lines = f.read().decode("utf-8", errors="replace").splitlines()[1:]  # first line may be cut
+        start = max(0, f.tell() - TAIL_BYTES)
+        f.seek(start)
+        lines = f.read().decode("utf-8", errors="replace").splitlines()
+    if start > 0:
+        lines = lines[1:]  # the seek can land mid-line; a read from byte 0 has no cut line
     entries = []
     for line in lines:
         try:
