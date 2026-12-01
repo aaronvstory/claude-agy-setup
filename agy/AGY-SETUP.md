@@ -1,0 +1,92 @@
+# Antigravity CLI (agy) setup
+
+Goal: agy gets the same rules, slash commands, skills, plugins and status line as Claude Code, and
+always runs on the Google sign-in (the Google AI plan), never a Gemini API key.
+
+Tested with agy 1.5.20-1.5.21 on macOS and Windows 11, December 2026.
+
+## 1. Install and sign in
+
+- Install from the official page, antigravity.google/cli. macOS/Linux installs to
+  `~/.local/bin/agy`. Windows installs to `%LOCALAPPDATA%\agy\bin\agy.exe`.
+- Run `agy` once and sign in with Google. The banner should show your account and plan, for example
+  "(Google AI Ultra)".
+- **Stay on the sign-in.** Open `~/.gemini/antigravity-cli/settings.json`. If it has
+  `"modelProvider": "gemini"`, remove that line: it switches agy to API-key mode, which bills
+  credits. A window started in API-key mode keeps it until you close the window.
+- Windows: agy keeps the login in Credential Manager, so it works in the desktop session but
+  asks to log in again over SSH.
+
+## 2. Install the launcher
+
+| OS | Copy | To |
+|---|---|---|
+| macOS / Linux | `agy/agydsp` | `~/.local/bin/agydsp` (`chmod +x`) |
+| Windows, Git Bash | `agy/agydsp` | `~/.local/bin/agydsp` (on PATH in Git Bash) |
+| Windows, cmd / PowerShell | `agy/agydsp.cmd` | `%USERPROFILE%\.local\bin\agydsp.cmd` (add that folder to the user PATH) |
+
+`agydsp` does three things: it syncs the Claude setup into agy, clears `GEMINI_API_KEY`, and starts
+agy with permission prompts skipped. Plain `agy` still works, with prompts.
+
+## 3. Rules, commands and skills: `sync-agy.py`
+
+`~/.claude/scripts/sync-agy.py` (in `claude/scripts/`) maps the Claude setup onto agy:
+
+| Claude Code | agy |
+|---|---|
+| `~/.claude/CLAUDE.md` | `~/.gemini/config/rules/claude-md-NN.md` (always-on rules, split under agy's 24 KB per-file limit) |
+| `~/.claude/skills/<name>/` | `~/.gemini/skills/<name>` (symlink; a copy on Windows without Developer Mode) |
+| `~/.claude/commands/*.md` | `~/.gemini/skills/<name>/SKILL.md` (agy turns every skill into a `/name` command) |
+
+It only touches files it created. `--dry-run` shows what it would do, `--remove` undoes it.
+`agydsp` runs it on every start (0.1 s), so new commands show up in the next window. Python 3
+required (`python3` or `python`).
+
+**agy reads all of this only at startup.** A window that is already open never sees new
+commands. Close it and open a new one.
+
+Commands over 24 KB (`browser`, `dualcheck*`, `triplecheck*`) are cut at 24 KB by agy. The sync
+prints a note for each one.
+
+## 4. Plugins
+
+agy can import the Claude Code plugins you installed:
+
+```
+agy plugin import claude      # copies installed Claude Code plugins (skills, commands, hooks) into agy
+agy plugin list
+```
+
+Install the Claude plugins first (INVENTORY.md). Re-run the import after you add more.
+
+## 5. MCP servers
+
+`agy mcp add [flags] <name> <command> [args...]` takes the same servers as Claude Code
+(`claude/mcp-servers.example.json`):
+
+```
+agy mcp add -e EXA_API_KEY=YOUR_EXA_KEY exa npx --yes exa-mcp-server
+agy mcp add serena uvx --from git+https://github.com/oraios/serena serena start-mcp-server --context=claude-code --project-from-cwd
+agy mcp list
+```
+
+## 6. Status line (the same one as Claude Code)
+
+agy gives a status-line command the same kind of JSON that Claude Code does (model, folder, context
+window), plus its Google plan quota. `enhanced-statusline.js` shows that quota as `5h: 78% left │
+wk: 94% left`. Add this to `~/.gemini/antigravity-cli/settings.json`:
+
+```json
+"statusLine": { "type": "command", "command": "node /full/path/to/.claude/statusline/enhanced-statusline.js" }
+```
+
+Use the full path (on Windows `C:/Users/<you>/.claude/statusline/enhanced-statusline.js`). Or type
+`/statusline node <path>` inside agy. `/statusline delete` goes back to the default.
+
+## 7. Check
+
+1. Open a new `agydsp` window. The banner shows your Google account and plan.
+2. Type `/catch`: `/catchup` should autocomplete. Try `/handoff` and `/gauntlet` too.
+3. The status line shows the model, folder, context bar and quota.
+4. Headless check (no permission skip, read-only):
+   `agy -p="List the names of your skills, comma separated."`

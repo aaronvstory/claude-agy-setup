@@ -1,0 +1,44 @@
+{
+  "_comment": "Windows version. Replace <you> with the Windows user name. Hooks run with forward-slash C:/ paths; bash means Git Bash (Claude Code on Windows needs Git for Windows). Merge into %USERPROFILE%\\.claude\\settings.json.",
+  "model": "opus",
+  "alwaysThinkingEnabled": true,
+  "includeCoAuthoredBy": false,
+  "permissions": {
+    "allow": [
+      "WebFetch(domain:github.com)",
+      "WebFetch(domain:raw.githubusercontent.com)",
+      "WebFetch(domain:localhost)"
+    ],
+    "defaultMode": "auto"
+  },
+  "hooks": {
+    "PreToolUse": [
+      { "matcher": "Bash", "hooks": [
+        { "type": "command", "command": "bash \"C:/Users/<you>/.claude/hooks/block-slow-full-suite.sh\"" },
+        { "type": "command", "command": "node C:/Users/<you>/.claude/hooks/pre-bash-msys-path.js" }
+      ] }
+    ],
+    "Notification": [
+      { "matcher": "", "hooks": [ { "type": "command", "command": "powershell -NoProfile -Command \"[console]::beep(880,250)\"" } ] }
+    ],
+    "SessionStart": [
+      { "hooks": [ { "type": "command", "command": "bash \"C:/Users/<you>/.claude/scripts/cli-autoupdate.sh\"" } ] }
+    ]
+  },
+  "statusLine": { "type": "command", "command": "node C:/Users/<you>/.claude/statusline/enhanced-statusline.js" },
+  "enabledPlugins": {
+    "claude-reflect@claude-reflect-marketplace": true,
+    "ponytail@ponytail": true,
+    "last30days@last30days-skill": true,
+    "frontend-design@claude-plugins-official": true,
+    "vercel@claude-plugins-official": true
+  },
+  "extraKnownMarketplaces": {
+    "claude-plugins-official": { "source": { "source": "github", "repo": "anthropics/claude-plugins-official" } },
+    "claude-reflect-marketplace": { "source": { "source": "github", "repo": "bayramannakov/claude-reflect" } },
+    "last30days-skill": { "source": { "source": "github", "repo": "mvanhorn/last30days-skill" }, "autoUpdate": true },
+    "ponytail": { "source": { "source": "github", "repo": "DietrichGebert/ponytail" } }
+  },
+  "skillListingMaxDescChars": 1536,
+  "skillListingBudgetFraction": 0.25
+}

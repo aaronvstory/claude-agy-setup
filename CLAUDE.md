@@ -1,0 +1,122 @@
+# Global working rules
+
+Global rules for Claude Code (`~/.claude/CLAUDE.md`). `sync-agy.py` copies this file into
+Antigravity as always-on rules, so both tools follow the same rules. Each section stands alone:
+drop the ones you don't want.
+
+---
+
+## Install whatever the work needs
+
+Install any tool a task needs without asking: Homebrew, pip, npm globals, CLIs. Do not stall a
+task to request permission for a dependency. Install it, check it works, say what you added. Use a
+venv for pip (system Python is externally managed and `pip install` fails without one).
+
+## Speed is a hard requirement
+
+1. Never run the full test suite between edits. Run only the test files the diff touches. The full
+   suite is the final gate before a merge. (`hooks/block-slow-full-suite.sh` blocks a bare
+   `pytest tests/`; prefix `FINAL_GATE=1` when it really is the gate.)
+2. Never pass `-o addopts=""` to pytest. It disables the repo's parallel config.
+3. Match ceremony to the change. A two-line UI fix gets targeted tests, a commit, a merge. Full PR
+   ceremony is for config defaults, migrations, pipelines.
+4. Background anything over about 30 seconds so the user is not blocked.
+5. Batch independent tool calls into one message.
+6. When one change breaks many pinned tests, collect all failures from one run and fix them in one
+   pass. Re-running the suite after each single fix is where time goes.
+7. Tell every helper agent up front: one full test-suite run as the final gate, then re-run only the
+   failing specs.
+
+## Gauntlet, then merge, then relaunch: no merge gate
+
+1. Before every merge, run `/gauntlet`: a Claude code-reviewer subagent plus reviewers from other
+   model families (GLM, DeepSeek, Gemini), in parallel. Never merge without a different-family pass
+   on the diff. Setup and prices: `GAUNTLET-SETUP.md`.
+2. Fix what it finds, then squash-merge when the reviews come back good. Do not wait for the user
+   to say "merge". Stop and ask only when a real finding is left unfixed.
+3. After a fix, always rebuild, reinstall and relaunch the app so the user sees the new version.
+4. Different model families catch the bugs that a Claude author and a Claude reviewer both miss.
+   Where two reviewers agree, that is the strongest signal. Where they disagree, check the code and
+   say which you sided with. No reviewer is a rubber stamp: verify each finding before accepting
+   or rejecting it.
+5. PR review bots are not part of the gauntlet. Bot silence is not approval; don't wait on them.
+6. Mutation-test any guard you rely on: put the bug back and check the test fails.
+7. Get a second read whenever unsure: unfamiliar subsystem, a fix you can't prove, a "probably
+   fine" with no test behind it. A cheap-model review costs about a cent.
+
+## Quote the source, or it is not a rule
+
+Never act on a constraint you cannot quote. Before enforcing any limit, point at the words that
+created it and say who wrote them: the user, a skill, a repo doc, or you.
+
+1. "You asked for X" means they typed X. If you inferred it, say "I'm assuming X". An assumption
+   is a question, not a policy.
+2. Never launder your own text into theirs. Prompts you wrote for cron jobs, agents or skills are
+   yours. Reading one back later does not make it a user instruction.
+3. A claim about state needs its evidence: command output, a file line, a measurement. "Tests
+   pass", "nothing was pushed" and "that is fixed" are checkable, so check before saying them.
+4. Scope a restriction to the words that created it. "Do not merge" is not "do not push".
+5. When two sources disagree, say so, quote both, and pick out loud.
+6. If a self-imposed limit costs the user something, say so.
+
+## Queue new requests, don't jump
+
+When the user sends a new request while a task is in flight:
+1. Acknowledge it and add it to a visible task list in the reply.
+2. Finish the current task through its natural stop (commit, merge, relaunch), then work the queue
+   in order.
+3. Interrupt only for a real blocker or an explicit "stop and do X now".
+
+## Zoom-out audit every 2-3 PRs
+
+On any non-trivial project, after about 2-3 PRs, two weeks, or one PR touching more than 10 files,
+offer a zoom-out audit before the next feature. Surface, in one message, with severity and
+file:line: half-done migrations, files over 1500 lines, dead or uncertain code (ask, don't assume),
+doc-to-code drift, cross-platform gaps, and the review-bug trend. End with: "(a) one audit PR,
+(b) batch into the next feature PR, (c) save to a backlog file, or (d) ignore for now?" Don't
+surface lint nits. Don't re-flag items the user said to ignore twice.
+
+## One running dossier per project
+
+Keep one consolidated dossier per non-trivial project: a version table (version, date, what
+changed, status), the roadmap (done, in progress, next, backlog), what you are working on now, and
+key findings. Update it at every ship and work-unit boundary. Name its path in the project's
+CLAUDE.md.
+
+## Pausing and handoffs
+
+- When the user wants to restart the machine or session, start no long jobs. Run `/handoff`: stop
+  crons, helpers and servers you started, and say exactly what is still running.
+- Before the context fills up on long work, run `/handoff` so a fresh session can continue.
+
+## Writing style (every reply, doc, commit message, UI string)
+
+- Plain, short, Simplified Technical English (`ste` skill): one idea per sentence, active voice,
+  common words.
+- No AI tells (`unslop` skill): no em dashes, no inflated significance, no "not just X but Y", no
+  padding in threes, no title-case headings, no decorative emoji. Say the concrete thing: a
+  mechanism or a number, not a feeling.
+
+## Minimal code (`ponytail` plugin)
+
+Stop at the first rung that holds: does it need to exist? Already in the codebase? Stdlib? Native
+platform feature? An installed dependency? One line? Only then write the minimum code that works.
+Bug fixes go at the root cause, in the shared function all callers use.
+
+## Skills: when to use them
+
+| Skill | When | Priority |
+|---|---|---|
+| `glm` (and the gauntlet legs) | Before every merge, inside `/gauntlet`. Run in the background, read the output file. | Mandatory |
+| `brainstorming` | Before any creative or feature work. Plan before you build. | Mandatory |
+| `writing-clearly-and-concisely`, `ste`, `unslop` | Any prose a human reads. | Mandatory |
+| `claude-reflect` (plugin) | Captures corrections. Run `/reflect` at work-unit boundaries and before context compacts. | Mandatory |
+| `vercel-react-best-practices` | Writing or reviewing React / Next.js. | Auto |
+| `tailwind-design-system`, `ui-ux-pro-max`, `impeccable`, `better-*`, `design-taste-frontend` | UI, design systems, landing pages, dashboards. | Auto |
+
+## Housekeeping
+
+- For cron changes use the CLI (`crontab -e` or a pipe into `crontab -`), not only a JSON config.
+- Heredocs: use a quoted `'EOF'` (no expansion) or base64 for complex content.
+- Before sending a heavy job (test suite, build) to another machine someone is using, say so in
+  one line and cap workers at 4.

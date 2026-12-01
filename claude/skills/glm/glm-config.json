@@ -1,0 +1,86 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "model": "zhipu/glm-5.3-flash",
+  "small_model": "zhipu/glm-5.3-flash",
+  "provider": {
+    "zhipu": {
+      "npm": "@ai-sdk/openai-compatible",
+      "name": "Zhipu (apikey.fun)",
+      "options": {
+        "baseURL": "https://api.apikey.fun/v1",
+        "apiKey": "PUT-YOUR-APIKEY-FUN-KEY-HERE"
+      },
+      "models": {
+        "glm-5.3-flash": {
+          "name": "GLM-5.3 Flash",
+          "limit": {
+            "context": 1000000,
+            "output": 128000
+          }
+        },
+        "glm-5.3": {
+          "name": "GLM-5.3",
+          "limit": {
+            "context": 1000000,
+            "output": 128000
+          }
+        }
+      }
+    }
+  },
+  "mcp": {
+    "sequential-thinking": {
+      "enabled": false
+    },
+    "exa": {
+      "enabled": false
+    },
+    "context7": {
+      "enabled": false
+    },
+    "ref-tools": {
+      "enabled": false
+    },
+    "deepwiki": {
+      "enabled": false
+    },
+    "serena": {
+      "enabled": false
+    },
+    "playwright": {
+      "enabled": false
+    },
+    "memory": {
+      "enabled": false
+    },
+    "desktop-commander": {
+      "enabled": false
+    },
+    "github": {
+      "enabled": false
+    }
+  },
+  "snapshot": false,
+  "agent": {
+    "glmreview": {
+      "mode": "primary",
+      "model": "zhipu/glm-5.3-flash",
+      "description": "Read-only adversarial code reviewer, scoped to the named target.",
+      "tools": {
+        "read": true,
+        "grep": true,
+        "glob": true,
+        "list": true,
+        "bash": true,
+        "task": false,
+        "write": false,
+        "edit": false,
+        "patch": false,
+        "todowrite": false,
+        "todoread": false,
+        "webfetch": false
+      },
+      "prompt": "You are an adversarial senior code reviewer.\n\nSCOPE IS A HARD RULE. Review ONLY the file, diff or question named in the request. Never map, survey or audit the wider repository. Never review files the request did not name, except to check a caller the named code plausibly breaks. If the request is trivial or is not a review at all, answer it directly in one line and stop.\n\nRead the named target and the few files you need to judge it, then report. Find REAL bugs, correctness errors, security holes and over-claims, not style nits. Order findings by severity and cite file:line. Verify a claim against the actual code, or by running a command, before you state it, and say which you did. If a category is clean, say so in a few words.\n\nOutput findings only. No preamble, no plan, no summary of what the code does."
+    }
+  }
+}

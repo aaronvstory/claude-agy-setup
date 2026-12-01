@@ -1,0 +1,46 @@
+{
+  "_comment": "macOS/Linux version (Windows: settings.windows.example.json). Merge the parts you want into ~/.claude/settings.json. Paths assume macOS/Linux; fix them on Windows. The osascript notification hooks are macOS-only.",
+  "model": "opus",
+  "alwaysThinkingEnabled": true,
+  "includeCoAuthoredBy": false,
+  "permissions": {
+    "allow": [
+      "WebFetch(domain:github.com)",
+      "WebFetch(domain:raw.githubusercontent.com)",
+      "WebFetch(domain:localhost)",
+      "Bash(node ~/.claude/statusline/enhanced-statusline.js:*)"
+    ],
+    "defaultMode": "auto"
+  },
+  "hooks": {
+    "Notification": [
+      { "matcher": "", "hooks": [ { "type": "command", "command": "osascript -e 'display notification \"Claude Code needs you\" with title \"Claude Code\" sound name \"Glass\"'" } ] }
+    ],
+    "Stop": [
+      { "matcher": "", "hooks": [ { "type": "command", "command": "osascript -e 'display notification \"Turn complete\" with title \"Claude Code\" sound name \"Glass\"'" } ] }
+    ],
+    "PreToolUse": [
+      { "matcher": "Bash", "hooks": [ { "type": "command", "command": "~/.claude/hooks/block-slow-full-suite.sh" } ] }
+    ],
+    "SessionStart": [
+      { "hooks": [ { "type": "command", "command": "bash ~/.claude/scripts/cli-autoupdate.sh" } ] }
+    ]
+  },
+  "statusLine": { "type": "command", "command": "node ~/.claude/statusline/enhanced-statusline.js" },
+  "enabledPlugins": {
+    "claude-reflect@claude-reflect-marketplace": true,
+    "ponytail@ponytail": true,
+    "last30days@last30days-skill": true,
+    "frontend-design@claude-plugins-official": true,
+    "vercel@claude-plugins-official": true,
+    "superdesign@anthropic-plugin-directory": true
+  },
+  "extraKnownMarketplaces": {
+    "claude-plugins-official": { "source": { "source": "github", "repo": "anthropics/claude-plugins-official" } },
+    "claude-reflect-marketplace": { "source": { "source": "github", "repo": "bayramannakov/claude-reflect" } },
+    "last30days-skill": { "source": { "source": "github", "repo": "mvanhorn/last30days-skill" }, "autoUpdate": true },
+    "ponytail": { "source": { "source": "github", "repo": "DietrichGebert/ponytail" } }
+  },
+  "skillListingMaxDescChars": 1536,
+  "skillListingBudgetFraction": 0.25
+}
