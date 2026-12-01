@@ -18,6 +18,9 @@
         { "type": "command", "command": "node C:/Users/<you>/.claude/hooks/pre-bash-msys-path.js" }
       ] }
     ],
+    "PreSkillShellCommand": [
+      { "matcher": "Bash|PowerShell", "hooks": [ { "type": "command", "command": "node C:/Users/<you>/.claude/hooks/pre-skill-shell-guard.js", "timeout": 10 } ] }
+    ],
     "Notification": [
       { "matcher": "", "hooks": [ { "type": "command", "command": "powershell -NoProfile -Command \"[console]::beep(880,250)\"" } ] }
     ],

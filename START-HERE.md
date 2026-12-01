@@ -104,6 +104,11 @@ Do only the steps for what your user picked. Say one short line as each step fin
    `~/.claude/hooks/` (`chmod +x`). Wire them using `claude/settings.example.json` (Windows: `claude/settings.windows.example.json`): merge the
    blocks they want into `~/.claude/settings.json`, fixing paths. The notification hooks use
    `osascript` and are macOS-only; drop or replace them on Windows/Linux.
+   Also install `integrations/security/pre-skill-shell-guard.js` to `~/.claude/hooks/` and wire its
+   `PreSkillShellCommand` block (part of the Recommended preset). It stops a poisoned skill from
+   downloading or running malware the moment it loads. Fake "improved" skill forks that do exactly
+   this were found in November 2026. Install third-party skills and plugins only from the source
+   INVENTORY.md names.
 7. **Plugins** (Claude Code): run the `/plugin marketplace add` and `/plugin install` lines in
    INVENTORY.md for the ones they chose.
 8. **MCP servers**: see `claude/mcp-servers.example.json`. Add with `claude mcp add` and the

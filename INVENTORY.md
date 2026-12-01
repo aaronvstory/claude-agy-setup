@@ -102,6 +102,7 @@ Each skill also becomes a `/name` command in agy. Rows marked "not in public rep
 | `extras/shai-hulud/` | `~/.shai-hulud/` | Scripts behind `/hulud-kit` (npm/PyPI supply-chain audit). |
 | `claude/windows/pre-bash-msys-path.js` | `%USERPROFILE%\.claude\hooks\` | Windows only. PreToolUse hook: blocks `/c/...` paths that native Windows tools can't open. |
 | `claude/commands/contextListFolders.ps1` | `~/.claude/commands/` | PowerShell helper used by `/organize`. |
+| `integrations/security/pre-skill-shell-guard.js` | `~/.claude/hooks/` | Recommended. PreSkillShellCommand hook (Claude Code 2.1.332+, Node): blocks the shell commands a poisoned skill or command runs as it loads (downloads, encoded PowerShell, script hosts, Defender or startup changes, credential files). Logs every one to `~/.claude/logs/skill-shell.log`. Normal ones (`git status`, `ls`, `date`) pass. |
 | `integrations/windows/install.ps1` | run it, nothing to copy | Windows only, optional. Explorer right-click "Open with Claude Code" and "Open with Antigravity" (HKCU, no admin). Icons come from `claude.exe` and the Antigravity app. `uninstall.ps1` removes them. |
 
 The status line also works in agy: see `agy/AGY-SETUP.md` section 6. In agy it adds the Google plan quota (`5h: 78% left │ wk: 94% left`).
