@@ -109,6 +109,9 @@ Do only the steps for what your user picked. Say one short line as each step fin
    downloading or running malware the moment it loads. Fake "improved" skill forks that do exactly
    this were found in November 2026. Install third-party skills and plugins only from the source
    INVENTORY.md names.
+   With claude-reflect (step 7), also install `integrations/reflect/reflect_boost.py` to
+   `~/.claude/scripts/` and wire its `UserPromptSubmit` block (Recommended preset). claude-reflect
+   alone missed 9 of 15 real corrections, the casual ones such as "i told u not to idle ever".
 7. **Plugins** (Claude Code): run the `/plugin marketplace add` and `/plugin install` lines in
    INVENTORY.md for the ones they chose.
 8. **MCP servers**: see `claude/mcp-servers.example.json`. Add with `claude mcp add` and the
@@ -117,7 +120,7 @@ Do only the steps for what your user picked. Say one short line as each step fin
 10. **Antigravity**: follow `agy/AGY-SETUP.md`. In short: install agy, sign in with Google,
     install `agy/agydsp` to `~/.local/bin/`, run `python3 ~/.claude/scripts/sync-agy.py`,
     import the Claude plugins (`agy plugin import claude`), install the agy learning hook
-    (`integrations/agy-reflect/`, AGY-SETUP.md "Learning in agy"), and point agy's status line at
+    (`integrations/reflect/`, AGY-SETUP.md "Learning in agy"), and point agy's status line at
     the same `enhanced-statusline.js`.
 11. **Right-click entries** (Windows, if they said yes): after steps 1-10, run
     `powershell -ExecutionPolicy Bypass -File integrations\windows\install.ps1`. It adds "Open with

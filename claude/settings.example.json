@@ -25,6 +25,9 @@
     "PreSkillShellCommand": [
       { "matcher": "Bash|PowerShell", "hooks": [ { "type": "command", "command": "node ~/.claude/hooks/pre-skill-shell-guard.js", "timeout": 10 } ] }
     ],
+    "UserPromptSubmit": [
+      { "hooks": [ { "type": "command", "command": "python3 ~/.claude/scripts/reflect_boost.py", "timeout": 10 } ] }
+    ],
     "SessionStart": [
       { "hooks": [ { "type": "command", "command": "bash ~/.claude/scripts/cli-autoupdate.sh" } ] }
     ]

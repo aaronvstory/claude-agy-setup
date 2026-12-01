@@ -8,7 +8,7 @@ per-project learnings queue that /reflect reads in Claude Code and in agy. /refl
 ~/.claude/CLAUDE.md, and sync-agy.py copies that file into agy's rules.
 
 Always prints {} (agy needs a JSON object on stdout) and never blocks the turn.
-Install: copy hooks.windows.json or hooks.macos.json (kit: integrations/agy-reflect/) to
+Install: copy hooks.windows.json or hooks.macos.json (kit: integrations/reflect/) to
 ~/.gemini/config/hooks.json. Use %USERPROFILE% or $HOME in the command: agy does not expand a "~"
 in the middle of a hook command on Windows (measured 2026-12-01).
 """
@@ -65,15 +65,17 @@ def main():
     if newest <= last:
         return
     script = capture_script()
+    boost = Path(__file__).with_name("reflect_boost.py")  # catches the forms claude-reflect misses
     for e in entries:
         text = str(e.get("display") or "")
         if e["timestamp"] <= last or e.get("type") == "slash_command" or not text or text.startswith("/"):
             continue
         workspace = e.get("workspace") or str(HOME)
         if script and Path(workspace).is_dir():
-            payload = {"prompt": text, "cwd": workspace, "hook_event_name": "UserPromptSubmit"}
-            subprocess.run([sys.executable, str(script)], input=json.dumps(payload), text=True,
-                           cwd=workspace, capture_output=True, timeout=20)
+            payload = json.dumps({"prompt": text, "cwd": workspace, "hook_event_name": "UserPromptSubmit"})
+            for s in [script] + ([boost] if boost.exists() else []):
+                subprocess.run([sys.executable, str(s)], input=payload, text=True,
+                               cwd=workspace, capture_output=True, timeout=20)
     STATE.write_text(str(newest))
 
 

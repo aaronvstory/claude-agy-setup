@@ -62,16 +62,16 @@ Install the Claude plugins first (INVENTORY.md). Re-run the import after you add
 ### Learning in agy (claude-reflect)
 
 The import brings `/reflect` and its reminders into agy, but not the hook that captures your
-corrections: agy hooks get no prompt text. `integrations/agy-reflect/` closes that gap.
+corrections: agy hooks get no prompt text. `integrations/reflect/` closes that gap.
 
-1. Copy `integrations/agy-reflect/agy-reflect-capture.py` to `~/.claude/scripts/`.
+1. Copy `integrations/reflect/agy-reflect-capture.py` and `reflect_boost.py` to `~/.claude/scripts/`.
 2. Copy `hooks.windows.json` or `hooks.macos.json` to `~/.gemini/config/hooks.json` (merge it if
    that file exists).
 3. Open a new agy window.
 
 Before each model call the hook reads the prompts agy logged in
 `~/.gemini/antigravity-cli/history.jsonl` since its last run. It gives each one to claude-reflect's
-own capture script. A correction such as "no, always use exa, not WebFetch. remember that" then
+own capture script, then to `reflect_boost.py` for the forms claude-reflect misses. A correction such as "no, always use exa, not WebFetch. remember that" then
 lands in the same per-project queue that Claude Code fills. `/reflect`, in either tool, banks the
 queue into `~/.claude/CLAUDE.md` after you approve it. `sync-agy.py` copies that file into agy's
 rules, so both tools learn the same lesson once.

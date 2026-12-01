@@ -1,0 +1,81 @@
+#!/usr/bin/env python3
+"""UserPromptSubmit hook: catch the corrections claude-reflect's own detector misses.
+
+claude-reflect (capture_learning.py) queues corrections it recognises, such as "no, use X not Y" or
+"remember: ...". Measured 2026-12-01 on the user's real phrasing it caught 6 of 15: it missed
+"i told u not to idle ever", "dont keep rerunning it", "u forgot to back it up", "from now on ...",
+"dont ever ...", "always run ...", "they should be gone everywhere". This hook adds those forms.
+It runs next to claude-reflect, skips any prompt claude-reflect already queues, and writes to the
+same per-project queue with claude-reflect's own functions, so /reflect sees one list.
+Usage: Claude Code UserPromptSubmit hook (stdin = hook JSON). agy-reflect-capture.py also calls it.
+"""
+import json
+import re
+import sys
+from pathlib import Path
+
+STRONG = [  # a correction no matter how it is phrased
+    ("told-before", r"\bi (told|asked|said)( to)? (u|you)\b|\bi (already )?(said|told)\b.{0,40}\b(before|already|many times|times|again)\b|\bthought i told\b|\bhow many times\b|\bi (said|asked) (this|that|it) (before|already)\b"),
+    ("dont-keep", r"\b(dont|don'?t|do not|stop|quit) (keep(ing)?|always) \w+|\bstop (\w+ing)\b"),
+    ("dont-ever", r"\b(dont|don'?t|do not) ever\b|\bnever ever\b|\bnever again\b"),
+    ("you-forgot", r"\b(u|you) (forgot|missed|ignored|skipped|didn'?t|did not|keep forgetting)\b"),
+    ("from-now-on", r"\b(from now on|going forward|in (the )?future|next time|every time|each time)\b"),
+    ("why-again", r"\bwhy (do|does|did|r|are|is) (u|you|it)\b.{0,40}\b(keep|again|still)\b"),
+    ("frustrated", r"\b(omfg|wtf|ffs|smh)\b"),
+]
+WEAK = [  # a rule only when it is a statement, not a question
+    ("always-never", r"^\s*(always|never)\b|\b(always|never) (run|use|do|put|keep|ask|check|back ?up|make|open|send|test|merge|push|commit|install|delete|kill)\b"),
+    ("must-be", r"\b(must|needs? to|should|has to|have to) (be|stay|go|run|use|always|never)\b.{0,60}\b(everywhere|always|never|every|all)\b"),
+]
+MAX_LEN = 600  # long pastes are not corrections (claude-reflect uses a similar cap)
+
+
+def detect(text):
+    """Return the matched pattern names joined by commas, or "" for no correction."""
+    t = (text or "").strip()
+    if not t or t.startswith("/") or (len(t) > MAX_LEN and "remember" not in t.lower()):
+        return ""
+    low = t.lower()
+    hits = [name for name, rx in STRONG if re.search(rx, low)]
+    if not t.rstrip().endswith("?"):
+        hits += [name for name, rx in WEAK if re.search(rx, low)]
+    return ",".join(hits)
+
+
+def reflect_lib():
+    for root in (Path.home() / ".claude", Path.home() / ".claude-ecc"):
+        found = sorted((root / "plugins" / "cache" / "claude-reflect-marketplace" / "claude-reflect")
+                       .glob("*/scripts/lib/reflect_utils.py"))
+        if found:
+            return found[-1].parent.parent
+    return None
+
+
+def main():
+    data = json.loads(sys.stdin.read() or "{}")
+    prompt = data.get("prompt") or data.get("message") or ""
+    names = detect(prompt)
+    lib = reflect_lib()
+    if not names or not lib:
+        return
+    sys.path.insert(0, str(lib))
+    from lib import reflect_utils as ru
+    if not ru.should_include_message(prompt) or ru.detect_patterns(prompt)[0]:
+        return  # not user text, or claude-reflect queues it itself
+    project = ru.project_dir_from_transcript(data.get("transcript_path"))
+    path = ru.queue_path_for_folder(project) if project else ru.get_queue_path()
+    path.parent.mkdir(parents=True, exist_ok=True)
+    items = ru.load_queue_at(path)
+    items.append(ru.create_queue_item(message=prompt, item_type="auto", patterns="boost:" + names,
+                                      confidence=0.7, sentiment="correction", decay_days=90))
+    ru.save_queue_at(path, items)
+    preview = prompt[:40] + "..." if len(prompt) > 40 else prompt
+    print(f"[reflect] Learning captured: '{preview}' (boost: {names})")
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except Exception as e:  # a learning hook must never block a prompt
+        print(f"reflect_boost: {e}", file=sys.stderr)
+    sys.exit(0)
