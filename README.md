@@ -43,7 +43,7 @@ Then say: `Read START-HERE.md and set me up.`
 | Skills | Design, writing, PR review, browser automation and more | Some need a CLI |
 | Review gauntlet | Claude, GLM, DeepSeek and Gemini review your branch in parallel before a merge | An OpenRouter or apikey.fun key; Gemini is free with Google AI Pro/Ultra |
 | Status line | Model, folder, git, context bar, cost. In agy it also shows the plan quota. | Node |
-| Plugins | claude-reflect, ponytail, last30days, frontend-design, vercel | - |
+| Plugins | claude-reflect, ponytail, last30days, vercel | - |
 | MCP servers | Exa web search, Serena code navigation | Exa key, `uv` |
 | Antigravity sync | The same rules, commands and skills in `agy`, on your Google plan | agy, Python 3 |
 | Windows right-click | "Open with Claude Code / Antigravity" in Explorer | Windows |

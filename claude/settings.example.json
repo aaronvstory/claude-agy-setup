@@ -39,7 +39,6 @@
     "claude-reflect@claude-reflect-marketplace": true,
     "ponytail@ponytail": true,
     "last30days@last30days-skill": true,
-    "frontend-design@claude-plugins-official": true,
     "vercel@claude-plugins-official": true,
     "superdesign@anthropic-plugin-directory": true
   },

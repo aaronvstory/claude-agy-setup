@@ -61,9 +61,7 @@ Each skill also becomes a `/name` command in agy. Rows marked "not in public rep
 | `better-writing` | Writes and reviews interface copy, from labels and errors to empty states and confirmations, so it matches the product's voice and tells people what to do next. | - | copied as-is |
 | `brainstorming` | You MUST use this before any creative work - creating features, building components, adding functionality, or modifying behavior. Explores user intent, requi... | - | obra/superpowers |
 | `break` | Renders a component you choose under every scenario that can reach it on a temporary page and stress tests it. | - | copied as-is |
-| `build-design` | Builds UI from a Figma file or a design image so it matches the design, using the project's existing tokens and components. | - | copied as-is |
 | `codex` | Use Codex CLI for deep reasoning, code analysis, and refactoring. | Codex CLI | github.com/skills-directory/skill-codex |
-| `design-taste-frontend` | >- | - | copied as-is |
 | `explain-interface` | Explains how a website, a visual effect or an animation was built, from a live URL or a screenshot. | - | copied as-is |
 | `file-cleanup` | Intelligently manage files and folders across the system by understanding context, identifying duplicates, suggesting better structures, and automating clean... | - | not in public repo: ask the repo owner |
 | `gemini` | Run Google Gemini 4 Neon at high reasoning effort for a model-diverse, read-only code review or analysis, through agy on the user's Google Ultra plan (never ... | agy signed in | copied as-is |
@@ -75,7 +73,6 @@ Each skill also becomes a `/name` command in agy. Rows marked "not in public rep
 | `pr-export` | Export GitHub PR review bot feedback to a focused Markdown bundle | gh CLI | copied as-is |
 | `pr-review-bots` | Automate PR workflow with GitHub review bots - ensures changes are on work branch, creates PR, monitors for bot comments, and triggers reviews/re-reviews usi... | gh CLI | copied as-is |
 | `reverse-engineer-anything` | Reverse engineer native, managed, Electron/JavaScript, packaged, firmware, and browser targets with REA. Use shipped-artifact or requested runtime evidence t... | REA MCP (optional, heavy) | not in public repo: github.com/morluto/rea |
-| `scroll-craft` | > | kie.ai key for generated media (optional) | copied as-is |
 | `seleniumbase` | Advanced browser automation with undetected Chromium for bypassing bot detection (Cloudflare, DataDome, reCAPTCHA). Use when basic browser automation fails d... | pip seleniumbase | not in public repo: github.com/seleniumbase/SeleniumBase |
 | `state-machine` | Renders every state of a component you choose on a throwaway page, with mock data and a switcher, so you can work on each state. | - | copied as-is |
 | `ste` | Write or rewrite text in ASD-STE100 Simplified Technical English. ONLY use this skill when the user explicitly invokes it by name — i.e. they type "/ste" or ... | - | copied as-is |
@@ -83,7 +80,6 @@ Each skill also becomes a `/name` command in agy. Rows marked "not in public rep
 | `supacode-deeplinks` | Control Supacode with supacode:// URLs. Always prefer the supacode CLI when it is available; use deeplinks only from scripts, other apps, or terminals where ... | Supacode app | not in public repo: ships with the Supacode app |
 | `tailwind-design-system` | Build scalable design systems with Tailwind CSS v4, design tokens, component libraries, and responsive patterns. Use when creating component libraries, imple... | - | wshobson/agents |
 | `teardown` | Creates technical illustrations of physical objects and of how things work, such as display pixels or interface layers, with coherent views, fine linework an... | - | copied as-is |
-| `ui-ux-pro-max` | UI/UX design intelligence. 50 styles, 21 palettes, 50 font pairings, 20 charts, 9 stacks (React, Next.js, Vue, Svelte, SwiftUI, React Native, Flutter, Tailwi... | - | nextlevelbuilder/ui-ux-pro-max-skill |
 | `unslop` | Cut AI tells from any writing. Must always apply. | - | copied as-is |
 | `variant` | Builds multiple variants of a component you're working on and helps you iterate and pick one. | - | copied as-is |
 | `vercel-react-best-practices` | React and Next.js performance optimization guidelines from Vercel Engineering. This skill should be used when writing, reviewing, or refactoring React/Next.j... | - | vercel-labs/agent-skills |
@@ -105,7 +101,7 @@ Each skill also becomes a `/name` command in agy. Rows marked "not in public rep
 | `integrations/security/pre-skill-shell-guard.js` | `~/.claude/hooks/` | Recommended. PreSkillShellCommand hook (Claude Code 2.1.332+, Node): blocks the shell commands a poisoned skill or command runs as it loads (downloads, encoded PowerShell, script hosts, Defender or startup changes, credential files). Logs every one to `~/.claude/logs/skill-shell.log`. Normal ones (`git status`, `ls`, `date`) pass. |
 | `integrations/reflect/reflect_boost.py` | `~/.claude/scripts/` + a `UserPromptSubmit` hook | Recommended with claude-reflect. Catches the corrections claude-reflect's own detector misses ("i told u not to...", "dont keep...", "u forgot...", "from now on...", "dont ever...", "always run..."), measured 6 of 15 real corrections caught before and 15 of 15 after, with no false alarms on 22 ordinary requests. Writes to the same queue, so `/reflect` sees one list. |
 | `integrations/reflect/agy-reflect-capture.py` | `~/.claude/scripts/` + `~/.gemini/config/hooks.json` | Recommended with agy. Lets agy capture corrections into claude-reflect's queue (with `reflect_boost.py`), so `/reflect` learns from both tools. See `agy/AGY-SETUP.md` "Learning in agy". |
-| `integrations/design/design-gate.js` | `~/.claude/hooks/` + a `UserPromptSubmit` and a `PreToolUse` (`Write\|Edit\|MultiEdit`) hook | Recommended with the design skills. A prompt about UI work gets the design workflow (load `impeccable` and `design-taste-frontend` first, review with `better-interface` last). The first writes to a UI file (`.tsx`, `.css`, `.html`...) are denied until a design skill is loaded, at most twice per session. Measured: an app build with no gate called zero skills. With the gate, a test build loaded `impeccable` before it wrote any HTML. Off switch: `DESIGN_GATE=off`. |
+| `integrations/design/design-gate.js` | `~/.claude/hooks/` + a `UserPromptSubmit` and a `PreToolUse` (`Write\|Edit\|MultiEdit`) hook | Recommended with the design skills. A prompt about UI work gets the design workflow (`impeccable` first, `better-*` while building, `better-interface` review last). The first writes to a UI file (`.tsx`, `.css`, `.html`...) are denied until a design skill is loaded, at most twice per session. Measured: an app build with no gate called zero skills. With the gate, a test build loaded `impeccable` before it wrote any HTML. Off switch: `DESIGN_GATE=off`. |
 | `integrations/permissions/permission-autoyes.js` | `~/.claude/hooks/` + a `PermissionRequest` hook | Optional, ask first. Answers permission prompts: allows all in bypass mode, allows all but destructive commands (`rm -rf`, `git reset --hard`, force push, DROP) in auto mode, and leaves other modes and all questions and plan approvals alone. Project `ask` rules prompt even in bypass mode, and auto mode ignores a `Bash(*)` allow rule. This hook stops both. Logs each prompt to `~/.claude/logs/permission-requests.log`. |
 | `integrations/windows/install.ps1` | run it, nothing to copy | Windows only, optional. Explorer right-click "Open with Claude Code" and "Open with Antigravity" (HKCU, no admin). Icons come from `claude.exe` and the Antigravity app. `uninstall.ps1` removes them. |
 
@@ -124,7 +120,6 @@ Run inside Claude Code:
 /plugin install ponytail@ponytail                            # minimal-code mode (lazy senior dev)
 /plugin marketplace add mvanhorn/last30days-skill
 /plugin install last30days@last30days-skill                  # research what people said about a topic in the last 30 days
-/plugin install frontend-design@claude-plugins-official      # distinctive UI design guidance
 /plugin install vercel@claude-plugins-official               # Vercel skills, /vercel:deploy, /vercel:env, MCP
 /plugin install superdesign@anthropic-plugin-directory       # design on the Superdesign canvas (optional, needs a Superdesign account)
 /plugin install clangd-lsp@claude-plugins-official           # C/C++ LSP (optional, only for C/C++ work)

@@ -23,22 +23,20 @@ const DESIGN_PROMPT = new RegExp([
   '\\b(build|make|create|start|new)\\b[^.\\n]{0,40}\\b(app|site|page|tool|extension)\\b',
 ].join('|'), 'i');
 
-// Ordered by job. Only the ones installed on this machine are named.
+// One tool set, no competing skills (owner, 2026-12-02: "too many skills they shouldnt be competing...
+// main is the better-design tooling"). impeccable sets the direction, better-* builds and reviews.
+// Only the ones installed on this machine are named.
 const SKILLS = [
-  ['impeccable', 'direction, hierarchy, type, colour, motion, states (load first)'],
-  ['design-taste-frontend', 'anti-slop art direction and the look-and-fix screenshot loop'],
-  ['ui-ux-pro-max', 'palettes, font pairs, chart and style choices'],
-  ['ui-shadcn-pro', 'when the project uses shadcn/ui'],
-  ['build-design', 'when there is a Figma file or a design image'],
-  ['scroll-craft', 'scroll-driven or cinematic landing pages'],
-  ['better-interface', 'ranked review after the UI renders; fix what it finds'],
-  ['better-typography', 'type scale, spacing, wrapping'],
-  ['better-layout', 'grouping, alignment, responsive structure'],
-  ['better-colors', 'semantic tokens and contrast'],
-  ['better-ui', 'radius, shadows, icons, motion values'],
+  ['impeccable', 'direction before the first UI file: hierarchy, type, colour, motion, states'],
+  ['better-layout', 'while building: grouping, alignment, responsive structure'],
+  ['better-typography', 'while building: type scale, spacing, wrapping'],
+  ['better-colors', 'while building: palette, semantic tokens, contrast'],
+  ['better-ui', 'while building: radius, shadows, icons, motion values'],
+  ['better-writing', 'while building: labels, errors, empty states'],
+  ['better-accessibility', 'while building: keyboard, focus, ARIA, contrast'],
+  ['better-interface', 'after it renders: one ranked review across all of the above; fix what it finds'],
 ];
-const DESIGN_SKILL_NAMES = SKILLS.map(([n]) => n).concat(['frontend-design', 'tailwind-design-system',
-  'better-accessibility', 'better-writing', 'teardown']);
+const DESIGN_SKILL_NAMES = SKILLS.map(([n]) => n);
 
 function configDir() {
   return (process.env.CLAUDE_CONFIG_DIR || '').trim() || path.join(os.homedir(), '.claude');
@@ -54,9 +52,9 @@ function workflowText() {
   if (!have.length) return '';
   return [
     'Design work: use the installed design skills. Do not build UI from model defaults (that is how AI slop happens).',
-    '1. Before the first UI file, load the direction skills with the Skill tool and follow them.',
-    '2. Build. Then render the UI, take a screenshot and look at it.',
-    '3. Run the review skill, fix its findings, and check the screenshot again.',
+    '1. Before the first UI file, load impeccable with the Skill tool and follow it.',
+    '2. Build with the better-* skill for each part (layout, type, colour, UI details). Render the UI and look at a screenshot.',
+    '3. Run better-interface, fix its findings with the matching better-* skill, and check the screenshot again.',
     'Installed design skills:',
     ...have.map(([n, why]) => `- ${n}: ${why}`),
   ].join('\n');
