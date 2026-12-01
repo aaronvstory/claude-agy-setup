@@ -35,6 +35,7 @@ Ask these in one message, short, with the default in brackets:
    say yes.
 8. Statusline city for weather? [skip weather]
 9. Do they want the friend's status line in Claude Code and agy? [yes]
+10. Add right-click "Open with Claude Code / Antigravity" entries to Explorer? [yes on Windows]
 
 ## 3. Install order
 
@@ -57,7 +58,13 @@ Ask these in one message, short, with the default in brackets:
     install `agy/agydsp` to `~/.local/bin/`, run `python3 ~/.claude/scripts/sync-agy.py`,
     import the Claude plugins (`agy plugin import claude`), and point agy's status line at the same
     `enhanced-statusline.js`.
-11. **Verify**: in a NEW Claude Code session, type `/` and check the commands are listed. In a
+11. **Right-click entries** (Windows, if they said yes): after steps 1-10, run
+    `powershell -ExecutionPolicy Bypass -File integrations\windows\install.ps1`. It adds "Open with
+    Claude Code" and "Open with Antigravity" for a folder and for the empty space in a folder (HKCU,
+    no admin). Each opens Windows Terminal (or a console) in that folder and starts
+    `claude --dangerously-skip-permissions` or `agydsp`. It skips a tool it cannot find; re-run it
+    after you install that tool. Undo: `integrations\windows\uninstall.ps1`.
+12. **Verify**: in a NEW Claude Code session, type `/` and check the commands are listed. In a
     NEW agy window, type `/catch` and check `/catchup` autocompletes. Both tools read commands
     and skills only at startup.
 

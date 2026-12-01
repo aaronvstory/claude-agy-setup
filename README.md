@@ -20,6 +20,7 @@ you pick. Nothing is overwritten without a backup. Bring your own API keys: none
 | [CLAUDE.md](CLAUDE.md) | The global working rules |
 | [GAUNTLET-SETUP.md](GAUNTLET-SETUP.md) | Multi-model code review: OpenRouter / apikey.fun options and prices |
 | [agy/AGY-SETUP.md](agy/AGY-SETUP.md) | Bringing the same setup to Antigravity |
+| [integrations/windows/](integrations/windows/) | Optional: Explorer right-click "Open with Claude Code / Antigravity" |
 
 Third-party skills keep their own LICENSE files. Skills without a license that allows
 redistribution are listed in INVENTORY.md with their source instead of included.
