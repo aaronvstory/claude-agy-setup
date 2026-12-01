@@ -27,6 +27,19 @@ working GitHub remote** — it runs on the local branch diff.
 > **GLM**, **DeepSeek** and **Gemini**. Bot output, IF a PR happens to exist, is a
 > best-effort *bonus* — glance at it, never block on it, never wait for it.
 
+## Running it from agy (Antigravity)
+
+agy reads this file as its `/gauntlet` skill, but it has no `Task` subagent and no `run_in_background`. Map the legs (user, 2026-12-02: the gauntlet and PR workflow "should be standard both for claude and agy and whether win or mac"):
+
+1. **Claude leg:** start a headless Claude Code reviewer on the user's Claude plan, read-only:
+   `claude -p --agent code-reviewer --permission-mode plan "Review the full diff (git diff main...HEAD) in <repo> for high-confidence correctness bugs. Cite file:line." > "$SCRATCH/claude_review.txt" 2>&1`
+2. **GLM and DeepSeek legs:** the same `glm-review.sh` commands as in Step 1 below, each with its own `-o` file.
+3. **Gemini leg:** you are Gemini. Never start agy from inside agy. Write your own review of the same diff as this leg.
+4. Start legs 1 and 2 as background jobs, then wait for all of them. A leg can take 6-7 minutes.
+   - bash (macOS, Git Bash): end each command with `&`, then run `wait`.
+   - PowerShell (Windows): `$j = Start-Job { <command> }` per leg, then `Wait-Job $j`.
+5. Reconcile and fix (Step 2), then follow the PR workflow: push, squash-merge, sync main.
+
 ## What it does (all four, concurrently)
 
 1. **`code-reviewer` subagent** — spawn a `code-reviewer` agent on the FULL
