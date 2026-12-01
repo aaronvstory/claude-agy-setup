@@ -17,7 +17,7 @@ Execute Git operations with intelligent commit messages, branch management, and 
 
 ## Authentication Configuration
 
-- **GitHub PAT**: `<YOUR_GITHUB_PAT>`
+- **GitHub PAT**: read from the GITHUB_TOKEN env var or `gh auth` (never paste a token here)
 - **Environment Variable**: `GITHUB_PAT` (automatically loaded)
 - **Usage**: For all GitHub operations, repository creation, and API interactions
 

@@ -79,13 +79,13 @@ Each skill also becomes a `/name` command in agy. Rows marked "not in public rep
 | `scroll-craft` | > | kie.ai key for generated media (optional) | copied as-is |
 | `seleniumbase` | Advanced browser automation with undetected Chromium for bypassing bot detection (Cloudflare, DataDome, reCAPTCHA). Use when basic browser automation fails d... | pip seleniumbase | not in public repo: github.com/seleniumbase/SeleniumBase |
 | `state-machine` | Renders every state of a component you choose on a throwaway page, with mock data and a switcher, so you can work on each state. | - | copied as-is |
-| `ste` | Write or rewrite text in ASD-STE100 Simplified Technical English. ONLY use this skill when the user explicitly invokes it by name — i.e. they type "/ste" or ... | - | not in public repo: ask the repo owner |
+| `ste` | Write or rewrite text in ASD-STE100 Simplified Technical English. ONLY use this skill when the user explicitly invokes it by name — i.e. they type "/ste" or ... | - | copied as-is |
 | `supacode-cli` | Control Supacode from the terminal. Use when running Supacode CLI commands, managing worktrees, panes, and tabs programmatically, or when inside a Supacode t... | Supacode app | not in public repo: ships with the Supacode app |
 | `supacode-deeplinks` | Control Supacode with supacode:// URLs. Always prefer the supacode CLI when it is available; use deeplinks only from scripts, other apps, or terminals where ... | Supacode app | not in public repo: ships with the Supacode app |
 | `tailwind-design-system` | Build scalable design systems with Tailwind CSS v4, design tokens, component libraries, and responsive patterns. Use when creating component libraries, imple... | - | wshobson/agents |
 | `teardown` | Creates technical illustrations of physical objects and of how things work, such as display pixels or interface layers, with coherent views, fine linework an... | - | copied as-is |
 | `ui-ux-pro-max` | UI/UX design intelligence. 50 styles, 21 palettes, 50 font pairings, 20 charts, 9 stacks (React, Next.js, Vue, Svelte, SwiftUI, React Native, Flutter, Tailwi... | - | nextlevelbuilder/ui-ux-pro-max-skill |
-| `unslop` | Cut AI tells from any writing. Must always apply. | - | not in public repo: claude.ai built-in `unslop` skill, or ask the repo owner |
+| `unslop` | Cut AI tells from any writing. Must always apply. | - | copied as-is |
 | `variant` | Builds multiple variants of a component you're working on and helps you iterate and pick one. | - | copied as-is |
 | `vercel-react-best-practices` | React and Next.js performance optimization guidelines from Vercel Engineering. This skill should be used when writing, reviewing, or refactoring React/Next.j... | - | vercel-labs/agent-skills |
 | `writing-clearly-and-concisely` | Use when writing prose humans will read—documentation, commit messages, error messages, explanations, reports, or UI text. Applies Strunk's timeless rules fo... | - | softaworks/agent-toolkit |
