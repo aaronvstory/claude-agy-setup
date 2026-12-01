@@ -1,0 +1,7 @@
+{
+  "reflect-capture": {
+    "PreInvocation": [
+      { "type": "command", "command": "python \"%USERPROFILE%/.claude/scripts/agy-reflect-capture.py\"", "timeout": 15 }
+    ]
+  }
+}

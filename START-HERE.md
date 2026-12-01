@@ -116,8 +116,9 @@ Do only the steps for what your user picked. Say one short line as each step fin
 9. **Gauntlet keys**: GAUNTLET-SETUP.md section "Keys". Then run its smoke test.
 10. **Antigravity**: follow `agy/AGY-SETUP.md`. In short: install agy, sign in with Google,
     install `agy/agydsp` to `~/.local/bin/`, run `python3 ~/.claude/scripts/sync-agy.py`,
-    import the Claude plugins (`agy plugin import claude`), and point agy's status line at the same
-    `enhanced-statusline.js`.
+    import the Claude plugins (`agy plugin import claude`), install the agy learning hook
+    (`integrations/agy-reflect/`, AGY-SETUP.md "Learning in agy"), and point agy's status line at
+    the same `enhanced-statusline.js`.
 11. **Right-click entries** (Windows, if they said yes): after steps 1-10, run
     `powershell -ExecutionPolicy Bypass -File integrations\windows\install.ps1`. It adds "Open with
     Claude Code" and "Open with Antigravity" for a folder and for the empty space in a folder (HKCU,

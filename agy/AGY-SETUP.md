@@ -59,6 +59,29 @@ agy plugin list
 
 Install the Claude plugins first (INVENTORY.md). Re-run the import after you add more.
 
+### Learning in agy (claude-reflect)
+
+The import brings `/reflect` and its reminders into agy, but not the hook that captures your
+corrections: agy hooks get no prompt text. `integrations/agy-reflect/` closes that gap.
+
+1. Copy `integrations/agy-reflect/agy-reflect-capture.py` to `~/.claude/scripts/`.
+2. Copy `hooks.windows.json` or `hooks.macos.json` to `~/.gemini/config/hooks.json` (merge it if
+   that file exists).
+3. Open a new agy window.
+
+Before each model call the hook reads the prompts agy logged in
+`~/.gemini/antigravity-cli/history.jsonl` since its last run. It gives each one to claude-reflect's
+own capture script. A correction such as "no, always use exa, not WebFetch. remember that" then
+lands in the same per-project queue that Claude Code fills. `/reflect`, in either tool, banks the
+queue into `~/.claude/CLAUDE.md` after you approve it. `sync-agy.py` copies that file into agy's
+rules, so both tools learn the same lesson once.
+
+Only interactive prompts are captured: `agy -p` does not log to `history.jsonl`. The first run starts
+from the current prompt and does not replay old history.
+
+Keep agy's skill count low. agy drops skills past its context budget without a warning (measured:
+251 of 259 loaded), so a large command pack can push out the skills you need.
+
 ## 5. MCP servers
 
 `agy mcp add [flags] <name> <command> [args...]` takes the same servers as Claude Code
