@@ -16,13 +16,15 @@
       { "matcher": "Bash", "hooks": [
         { "type": "command", "command": "bash \"C:/Users/<you>/.claude/hooks/block-slow-full-suite.sh\"" },
         { "type": "command", "command": "node C:/Users/<you>/.claude/hooks/pre-bash-msys-path.js" }
-      ] }
+      ] },
+      { "matcher": "Write|Edit|MultiEdit", "hooks": [ { "type": "command", "command": "node C:/Users/<you>/.claude/hooks/design-gate.js", "timeout": 10 } ] }
     ],
     "PreSkillShellCommand": [
       { "matcher": "Bash|PowerShell", "hooks": [ { "type": "command", "command": "node C:/Users/<you>/.claude/hooks/pre-skill-shell-guard.js", "timeout": 10 } ] }
     ],
     "UserPromptSubmit": [
-      { "hooks": [ { "type": "command", "command": "python3 C:/Users/<you>/.claude/scripts/reflect_boost.py", "timeout": 10 } ] }
+      { "hooks": [ { "type": "command", "command": "python3 C:/Users/<you>/.claude/scripts/reflect_boost.py", "timeout": 10 } ] },
+      { "hooks": [ { "type": "command", "command": "node C:/Users/<you>/.claude/hooks/design-gate.js", "timeout": 10 } ] }
     ],
     "Notification": [
       { "matcher": "", "hooks": [ { "type": "command", "command": "powershell -NoProfile -Command \"[console]::beep(880,250)\"" } ] }

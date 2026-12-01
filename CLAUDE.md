@@ -110,9 +110,21 @@ Bug fixes go at the root cause, in the shared function all callers use.
 | `glm` (and the gauntlet legs) | Before every merge, inside `/gauntlet`. Run in the background, read the output file. | Mandatory |
 | `brainstorming` | Before any creative or feature work. Plan before you build. | Mandatory |
 | `writing-clearly-and-concisely`, `ste`, `unslop` | Any prose a human reads. | Mandatory |
-| `claude-reflect` (plugin) | Captures corrections. Run `/reflect` at work-unit boundaries and before context compacts. | Mandatory |
+| `claude-reflect` (plugin) | Captures corrections. When the session starts with pending learnings or the user corrected you, run `/reflect` yourself at the next work boundary and before context compacts. Do not wait for the user to type it. | Mandatory |
 | `vercel-react-best-practices` | Writing or reviewing React / Next.js. | Auto |
-| `tailwind-design-system`, `ui-ux-pro-max`, `impeccable`, `better-*`, `design-taste-frontend` | UI, design systems, landing pages, dashboards. | Auto |
+| `impeccable` + `design-taste-frontend` before the first UI file, `better-interface` after it renders | Any UI: apps, pages, dashboards, components. See "Design work" below. | Mandatory |
+| `ui-ux-pro-max`, `tailwind-design-system`, `ui-shadcn-pro`, `build-design`, `scroll-craft`, other `better-*` | Palettes and fonts, Tailwind tokens, shadcn, Figma or image input, scroll pages, review findings. | Auto |
+
+## Design work: never from model defaults
+
+A model that builds UI from its defaults ships generic "AI slop". The design skills exist to stop that.
+
+1. Before the first UI file, load `impeccable` and `design-taste-frontend` and follow them.
+2. Build. Render the UI and look at a screenshot.
+3. Run `better-interface`, fix what it finds, and check the screenshot again.
+
+In Claude Code, `integrations/design/design-gate.js` enforces step 1. agy has no such hook, so it
+follows this rule from its synced rules.
 
 ## Housekeeping
 

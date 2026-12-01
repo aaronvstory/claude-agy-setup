@@ -20,13 +20,15 @@
       { "matcher": "", "hooks": [ { "type": "command", "command": "osascript -e 'display notification \"Turn complete\" with title \"Claude Code\" sound name \"Glass\"'" } ] }
     ],
     "PreToolUse": [
-      { "matcher": "Bash", "hooks": [ { "type": "command", "command": "~/.claude/hooks/block-slow-full-suite.sh" } ] }
+      { "matcher": "Bash", "hooks": [ { "type": "command", "command": "~/.claude/hooks/block-slow-full-suite.sh" } ] },
+      { "matcher": "Write|Edit|MultiEdit", "hooks": [ { "type": "command", "command": "node ~/.claude/hooks/design-gate.js", "timeout": 10 } ] }
     ],
     "PreSkillShellCommand": [
       { "matcher": "Bash|PowerShell", "hooks": [ { "type": "command", "command": "node ~/.claude/hooks/pre-skill-shell-guard.js", "timeout": 10 } ] }
     ],
     "UserPromptSubmit": [
-      { "hooks": [ { "type": "command", "command": "python3 ~/.claude/scripts/reflect_boost.py", "timeout": 10 } ] }
+      { "hooks": [ { "type": "command", "command": "python3 ~/.claude/scripts/reflect_boost.py", "timeout": 10 } ] },
+      { "hooks": [ { "type": "command", "command": "node ~/.claude/hooks/design-gate.js", "timeout": 10 } ] }
     ],
     "SessionStart": [
       { "hooks": [ { "type": "command", "command": "bash ~/.claude/scripts/cli-autoupdate.sh" } ] }

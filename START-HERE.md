@@ -86,6 +86,9 @@ installed, and on Windows the right-click entries. No optional items.
 3. Two machines (Mac + Windows, say): Yes / No. `/catchup` and `/handoff` assume two. With one
    machine, adapt `/catchup` to "sync with the remote and relaunch".
 4. Weather in the status line: Skip (Recommended) / Yes, then ask for the city.
+5. Auto-answer prompts: No (Recommended) / Yes. Yes installs `permission-autoyes.js`: in bypass mode
+   nothing stops for approval, and in auto mode only destructive commands still ask. Say that this
+   gives up a safety stop, and that it suits someone who runs long unattended sessions.
 
 **Step B: confirm the plan.** List what you will install and where, and what you will back up.
 Then ask one question: Go (Recommended) / Change something / Cancel. Write nothing before "Go".
@@ -112,6 +115,13 @@ Do only the steps for what your user picked. Say one short line as each step fin
    With claude-reflect (step 7), also install `integrations/reflect/reflect_boost.py` to
    `~/.claude/scripts/` and wire its `UserPromptSubmit` block (Recommended preset). claude-reflect
    alone missed 9 of 15 real corrections, the casual ones such as "i told u not to idle ever".
+   With the design skills, also install `integrations/design/design-gate.js` to `~/.claude/hooks/`
+   and wire its `UserPromptSubmit` and `PreToolUse` blocks (Recommended preset). Without it, a model
+   builds UI from its defaults and never loads the design skills.
+   If your user said yes to "Auto-answer prompts" (Round 3), install
+   `integrations/permissions/permission-autoyes.js` to `~/.claude/hooks/` and add a
+   `"PermissionRequest": [{ "hooks": [{ "type": "command", "command": "node <path>/permission-autoyes.js", "timeout": 10 }] }]`
+   block.
 7. **Plugins** (Claude Code): run the `/plugin marketplace add` and `/plugin install` lines in
    INVENTORY.md for the ones they chose.
 8. **MCP servers**: see `claude/mcp-servers.example.json`. Add with `claude mcp add` and the
