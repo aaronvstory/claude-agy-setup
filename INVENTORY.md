@@ -66,7 +66,6 @@ Each skill also becomes a `/name` command in agy. Rows marked "not in public rep
 | `design-taste-frontend` | >- | - | copied as-is |
 | `explain-interface` | Explains how a website, a visual effect or an animation was built, from a live URL or a screenshot. | - | copied as-is |
 | `file-cleanup` | Intelligently manage files and folders across the system by understanding context, identifying duplicates, suggesting better structures, and automating clean... | - | not in public repo: ask the repo owner |
-| `frontend-design` | Create distinctive, production-grade frontend interfaces with high design quality. Use this skill when the user asks to build web components, pages, or appli... | - | copied as-is |
 | `gemini` | Run Google Gemini 4 Neon at high reasoning effort for a model-diverse, read-only code review or analysis, through agy on the user's Google Ultra plan (never ... | agy signed in | copied as-is |
 | `gemini-cli` | Use Gemini CLI for analysis, code review, web research. Invoke when user says "use gemini" or needs Gemini's 1M context window. | Gemini CLI | not in public repo: github.com/forayconsulting/gemini_cli_skill |
 | `glm` | Run Zhipu GLM-5.3-Flash via OpenRouter (fast-provider pool; -b apikeyfun for the old gateway) for a model-diverse, read-only code review or analysis. | OpenRouter/apikey.fun key; see GAUNTLET-SETUP.md | copied as-is |
