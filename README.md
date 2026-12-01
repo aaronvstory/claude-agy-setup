@@ -1,17 +1,68 @@
 # Claude Code + Antigravity setup kit
 
-A working setup for [Claude Code](https://claude.com/claude-code) and the Antigravity CLI (`agy`):
-slash commands, skills, a multi-model review gauntlet, hooks, a status line, global rules, plugins
-and MCP servers. Works on Windows and macOS.
+A tested setup for [Claude Code](https://claude.com/claude-code) and the Antigravity CLI (`agy`):
+slash commands, skills, a multi-model code review "gauntlet", hooks, a status line, global rules,
+plugins and MCP servers. Works on Windows and macOS.
 
-## Use it
+Your own AI agent installs it for you. It asks what you want through short menus and installs only
+what you pick.
 
-Clone or download this repo, open Claude Code or agy in it, and say:
+## Quick start: paste one line
 
-> This is a friend's setup. Read START-HERE.md, ask me what I want, then set it up for me.
+Open Claude Code (or `agy`) in any folder and paste this:
 
-The agent interviews you first (tools, commands, review backend, keys), then installs only what
-you pick. Nothing is overwritten without a backup. Bring your own API keys: none are included.
+```
+Set me up from https://github.com/aaronvstory/claude-agy-setup : clone it, read START-HERE.md, then walk me through the menus and install only what I pick.
+```
+
+The agent then:
+
+1. Clones this repo to `~/claude-agy-setup`.
+2. Checks what you already have (tools, config, existing commands), so it asks only what it cannot see.
+3. Shows menus: a recommended preset, or pick group by group.
+4. Shows the plan and waits for your "go".
+5. Backs up anything it touches, installs, and checks that it works.
+6. Tells you what it installed and how to undo it.
+
+## Or clone it yourself
+
+```
+git clone https://github.com/aaronvstory/claude-agy-setup
+cd claude-agy-setup
+claude        # or: agy
+```
+
+Then say: `Read START-HERE.md and set me up.`
+
+## What you can pick
+
+| Group | What you get | Needs |
+|---|---|---|
+| Rules | Global working rules (`CLAUDE.md`). You keep or drop each section. | - |
+| Slash commands | `/catchup`, `/handoff`, `/gauntlet`, `/afk`, `/sp` and about 30 more | Some need `gh` or other CLIs |
+| Skills | Design, writing, PR review, browser automation and more | Some need a CLI |
+| Review gauntlet | Claude, GLM, DeepSeek and Gemini review your branch in parallel before a merge | An OpenRouter or apikey.fun key; Gemini is free with Google AI Pro/Ultra |
+| Status line | Model, folder, git, context bar, cost. In agy it also shows the plan quota. | Node |
+| Plugins | claude-reflect, ponytail, last30days, frontend-design, vercel | - |
+| MCP servers | Exa web search, Serena code navigation | Exa key, `uv` |
+| Antigravity sync | The same rules, commands and skills in `agy`, on your Google plan | agy, Python 3 |
+| Windows right-click | "Open with Claude Code / Antigravity" in Explorer | Windows |
+
+The full list, item by item: [INVENTORY.md](INVENTORY.md).
+
+## What you need
+
+- Claude Code, agy, or both. Git. On Windows, Git for Windows.
+- No API keys are required. Each key only unlocks one optional part. None are included: bring your own.
+
+## Safe by default
+
+- The agent asks before each group and shows the plan before it writes anything.
+- It backs up every file it changes (`*.bak-<date>`) and never overwrites your config.
+- It never prints a key back to you.
+- At the end it lists the backups, so you can undo everything.
+
+## Files
 
 | File | What |
 |---|---|

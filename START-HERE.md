@@ -9,6 +9,19 @@ are not your user's.
 All API keys and personal details were removed. Wherever a key is needed, your user supplies their
 own. Never invent one, and never print a key back once they give it to you.
 
+## 0. If you only have the link
+
+If your user gave you `https://github.com/aaronvstory/claude-agy-setup` and you are not inside a
+copy of it:
+
+1. If `~/claude-agy-setup` already exists, run `git -C ~/claude-agy-setup pull`. Otherwise run
+   `git clone https://github.com/aaronvstory/claude-agy-setup ~/claude-agy-setup`
+   (Windows: `%USERPROFILE%\claude-agy-setup`).
+2. Work from that folder. Every path below is relative to it.
+
+No git? Download `https://github.com/aaronvstory/claude-agy-setup/archive/refs/heads/main.zip` and
+unzip it there.
+
 ## 1. Read first
 
 1. `INVENTORY.md`: every item, what it does, what it needs (CLI, key, OS).
@@ -17,27 +30,69 @@ own. Never invent one, and never print a key back once they give it to you.
 3. `GAUNTLET-SETUP.md`: the multi-model code review, with backend options and prices.
 4. `agy/AGY-SETUP.md`: how the same setup reaches Antigravity.
 
-## 2. Interview your user (ask, then wait)
+## 2. Interview your user with menus (ask, then wait)
 
-Ask these in one message, short, with the default in brackets:
+**How to ask.** Use your multiple-choice tool so your user clicks instead of typing:
 
-1. OS and shell? Which tools: Claude Code, Antigravity CLI (agy), or both? [both]
-2. Is there already a `~/.claude/CLAUDE.md`, commands, skills or settings? [check yourself first:
-   `ls ~/.claude ~/.gemini/config`; never overwrite, merge, and back up as `*.bak-<date>`]
-3. Which groups from INVENTORY.md? [all of "core"; ask about "optional"]
-4. Gauntlet backend: OpenRouter, apikey.fun, or a mix? Do they have Google AI Pro/Ultra (makes the
-   Gemini leg free through agy)? Show them the price table in GAUNTLET-SETUP.md.
-5. Keys they have or will get: OpenRouter, apikey.fun, Exa, Vercel login. Each is optional.
-6. Do they work across two machines (Mac + Windows, say)? `/catchup` and `/handoff` assume that.
-   If one machine only, adapt `/catchup` to "sync with the remote and relaunch".
-7. Rule-by-rule: walk them through the section headings of CLAUDE.md and drop the ones they don't
-   want. Rules written as "user directive" were the friend's. They become your user's only if they
-   say yes.
-8. Statusline city for weather? [skip weather]
-9. Do they want the friend's status line in Claude Code and agy? [yes]
-10. Add right-click "Open with Claude Code / Antigravity" entries to Explorer? [yes on Windows]
+- Claude Code: `AskUserQuestion`. Up to 4 questions per call, 2-4 options per question. Put the
+  recommended option first and add "(Recommended)" to its label. Use `multiSelect: true` for "pick
+  any" lists. Your user can always type "Other".
+- agy, or no such tool: a numbered list per question, recommended first. Your user answers like
+  `1b, 2a, 3: 1,3,4`.
+
+Keep each option label short. Put the detail in the option description.
+
+**Step A: check first, do not ask what you can see.** Find out yourself:
+
+- OS and shell.
+- Which tools are installed: `claude --version`, `agy --version`, `git`, `node`, `python3`/`python`,
+  `gh`, `uv`.
+- What already exists: `~/.claude/CLAUDE.md`, `~/.claude/commands`, `~/.claude/skills`,
+  `~/.claude/settings.json`, `~/.gemini/config`. Never overwrite. Merge, and back up as `*.bak-<date>`.
+- Which keys are already set: check only whether `OPENROUTER_API_KEY`, `EXA_API_KEY` and the like
+  exist. Never print a value.
+
+Say what you found in 3-5 short lines, then start the menus.
+
+**Round 1 (one call, 4 questions):**
+
+1. Tools: Claude Code and agy (Recommended if both are installed) / Claude Code only / agy only.
+2. Setup style: Recommended preset / Pick group by group / Minimal (rules and core commands) /
+   Just show me, install nothing.
+3. Review gauntlet backend: OpenRouter / apikey.fun / A mix / Skip the gauntlet. Show the price
+   table in GAUNTLET-SETUP.md in the description. Google AI Pro/Ultra makes the Gemini leg free
+   through agy.
+4. Status line in Claude Code and agy: Yes (Recommended) / No.
+
+The Recommended preset = rules, all "core" commands and skills for their OS, the code-reviewer
+agent, hooks and scripts, the status line, the plugins without an account, agy sync if agy is
+installed, and on Windows the right-click entries. No optional items.
+
+**Round 2 (only for "Pick group by group"), `multiSelect`:**
+
+1. Claude Code parts: Rules / Slash commands / Skills / Hooks and scripts.
+2. Extras: Plugins / MCP servers / Antigravity sync / Windows right-click (Windows only).
+3. Optional commands and skills (INVENTORY.md rows marked optional or with a "Needs"): offer only
+   the ones whose tools are installed, 4 per question, over as many questions as needed.
+
+**Round 3: details (skip any that do not apply):**
+
+1. Rules, `multiSelect`, "Keep which sections?": the section headings of CLAUDE.md, 4 per
+   question, all preselected as recommended. Rules written as "user directive" were the friend's.
+   They become your user's only if they keep them.
+2. Keys: "Which keys do you have?" `multiSelect`: OpenRouter / apikey.fun / Exa / None yet. Then ask
+   for each key on its own, or tell your user how to set it as an environment variable. Each key is
+   optional.
+3. Two machines (Mac + Windows, say): Yes / No. `/catchup` and `/handoff` assume two. With one
+   machine, adapt `/catchup` to "sync with the remote and relaunch".
+4. Weather in the status line: Skip (Recommended) / Yes, then ask for the city.
+
+**Step B: confirm the plan.** List what you will install and where, and what you will back up.
+Then ask one question: Go (Recommended) / Change something / Cancel. Write nothing before "Go".
 
 ## 3. Install order
+
+Do only the steps for what your user picked. Say one short line as each step finishes.
 
 1. **Back up** anything you will touch.
 2. **Rules**: merge `CLAUDE.md` into `~/.claude/CLAUDE.md` (keep their existing content on top).
@@ -99,4 +154,5 @@ Ask these in one message, short, with the default in brackets:
 ## 6. Finish
 
 Tell your user, in a short list: what you installed, where, which keys are still missing, and how
-to undo (the backups you made).
+to undo (the backups you made). Then tell them the one next step: close this window and open a new
+Claude Code (or agy) session, because both tools load commands and skills only at startup.
