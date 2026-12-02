@@ -170,8 +170,44 @@ def main():
                 open(os.path.join(dst, MARKER), "w").write(rel + "\n")
             made += 1
     say(f"commands: {made} converted to skills in {SKILLS}")
+    t3_profiles()
     for s in skipped:
         say(f"  note: {s}")
+
+
+def t3_profiles():
+    """Give T3 Code's agy the same rules and skills as plain agy.
+
+    T3 Code runs agy with a private GEMINI_HOME per instance (~/.t3/userdata/providers/antigravity/<id>/),
+    which isolates login, hooks and MCP on purpose. It shares only ~/.gemini/config/skills,
+    ~/.gemini/antigravity-cli/skills and (copied) GEMINI.md, AGENTS.md, config/skills.json. Our rules live
+    in ~/.gemini/config/rules and our skills in ~/.gemini/skills, so neither reaches it. T3 Code leaves profile
+    files it did not write untouched, so copy the rules in and point skills.json at ~/.gemini/skills.
+    """
+    root = os.path.join(HOME, ".t3", "userdata", "providers", "antigravity")
+    if not os.path.isdir(root):
+        return
+    for pid in sorted(os.listdir(root)):
+        prof = os.path.join(root, pid)
+        if not os.path.isdir(os.path.join(prof, "antigravity-acp")):
+            continue
+        dst_rules = os.path.join(prof, "config", "rules")
+        DRY or os.makedirs(dst_rules, exist_ok=True)
+        manifest = os.path.join(dst_rules, MARKER)
+        owned = open(manifest).read().split() if os.path.isfile(manifest) else []
+        for f in owned:  # drop last run's copies, then copy the current set
+            p = os.path.join(dst_rules, f)
+            if os.path.isfile(p):
+                DRY or os.remove(p)
+        names = sorted(f for f in os.listdir(RULES) if f.endswith(".md")) if os.path.isdir(RULES) else []
+        for f in names:
+            DRY or shutil.copyfile(os.path.join(RULES, f), os.path.join(dst_rules, f))
+        DRY or open(manifest, "w").write("\n".join(names) + "\n")
+        skills_json = os.path.join(prof, "config", "skills.json")
+        if not DRY and not os.path.exists(os.path.join(HOME, ".gemini", "config", "skills.json")):
+            # Only when the user has no global skills.json: T3 Code copies that one over this file.
+            json.dump({"entries": [{"path": SKILLS.replace("\\", "/")}]}, open(skills_json, "w"), indent=2)
+        say(f"T3 Code agy profile {pid[:8]}: {len(names)} rules copied, skills.json -> {SKILLS}")
 
 
 if __name__ == "__main__":
