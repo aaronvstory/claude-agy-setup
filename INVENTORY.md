@@ -68,6 +68,7 @@ Each skill also becomes a `/name` command in agy. Rows marked "not in public rep
 | `gemini-cli` | Use Gemini CLI for analysis, code review, web research. Invoke when user says "use gemini" or needs Gemini's 1M context window. | Gemini CLI | not in public repo: github.com/forayconsulting/gemini_cli_skill |
 | `glm` | Run Zhipu GLM-5.3-Flash via OpenRouter (fast-provider pool; -b apikeyfun for the old gateway) for a model-diverse, read-only code review or analysis. | OpenRouter/apikey.fun key; see GAUNTLET-SETUP.md | copied as-is |
 | `here-now` | Publishes a file or folder to a live URL at `{slug}.here.now` (static Sites, Drive storage, access control). Without a key a Site expires in 24 h. | `curl`, `file`, `jq`; a here.now API key in `~/.herenow/credentials` (chmod 600) for permanent Sites, from the skill's agent sign-in flow | install fresh: `npx skills add heredotnow/skill --skill here-now -g -a claude-code -y` (it installs into `$CLAUDE_CONFIG_DIR` when that is set) |
+| `reverse-engineer-anything` | Reverse engineer native, managed, Electron/JavaScript, packaged, firmware and browser targets with REA: explain features, compare versions, decompile. | the `rea` MCP server (see MCP servers) | install fresh: comes with `rea setup` (npm `rea-agents`, github.com/morluto/rea) |
 | `impeccable` | Use when the user wants to design, redesign, shape, critique, audit, polish, simplify, harden, animate, or otherwise improve a frontend interface: websites, ... | - | copied as-is |
 | `interface-review` | Reviews a branch, pull request or uncommitted change for the interface problems it introduced or regressed, across accessibility, layout, writing, typography... | - | copied as-is |
 | `mactuneup` | Full read-only health scan of this Mac — performance, memory, startup cruft, network, disk, audio, DNS — delivered as a polished HTML report saved locally to... | macOS only | copied as-is |
@@ -142,7 +143,7 @@ See `claude/mcp-servers.example.json`.
 |---|---|---|
 | `exa` | Web search and page fetch | Exa API key (exa.ai) |
 | `serena` | Symbol-level code navigation and edits | `uv` installed |
-| `rea` | Reverse-engineering toolkit | Optional, heavy (Ghidra, JADX). Skip unless they do RE work. |
+| `rea` | Reverse-engineering toolkit (207 tools) behind the `reverse-engineer-anything` skill. Claude Code: `npx -y rea-agents@6.5.0 setup --client claude_code --yes` (registers the server and installs the skill; run it once per `CLAUDE_CONFIG_DIR` profile). agy: `agy mcp add rea <same command>`, not `--client antigravity` (that adds a second skill copy in `~/.gemini/config/skills`). Check: `npx -y rea-agents@6.5.0 doctor --client claude_code --json`. | Node. Engines are separate: JADX (Android, needs a JDK), Ghidra 12.1.x + a 64-bit JDK 25+ (native binaries; Ghidra 12.2 and JDK 21 are rejected), IDA optional. |
 
 ## Not included (and why)
 

@@ -156,6 +156,10 @@ Do only the steps for what your user picked. Say one short line as each step fin
 - agy: use `agy/agydsp.cmd` for cmd/PowerShell and `agy/agydsp` for Git Bash. `sync-agy.py` copies
   skill folders when Windows refuses symlinks (no Developer Mode); a re-run refreshes the copies.
 - `mactuneup` is macOS-only: skip it.
+- `here-now`: in Claude Code's Bash tool, run its scripts as
+  `env -u MSYS_NO_PATHCONV bash ~/.claude/skills/here-now/scripts/publish.sh ...`. The harness sets
+  `MSYS_NO_PATHCONV=1`, so Git Bash's native `curl` gets `/tmp/...` paths it cannot open and every
+  upload fails. Add the same line to the user's `~/.claude/CLAUDE.md`.
 
 ## 5. Things to adapt, not copy
 
