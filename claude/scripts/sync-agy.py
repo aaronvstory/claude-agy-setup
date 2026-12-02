@@ -12,7 +12,7 @@ What it does (agy docs: antigravity.google/docs/rules, /skills, /customization-d
    highest priority). A link, so skill edits show up at once. Where links fail (Windows
    without Developer Mode) it copies the folder instead.
 3. Each ~/.claude/commands/**/*.md -> generated skill ~/.gemini/skills/<name>/SKILL.md.
-   agy turns every skill into a /<name> slash command. gsd/plan-phase.md becomes /gsd-plan-phase.
+   agy turns every skill into a /<name> slash command. git/commit.md becomes /git-commit.
 
 It removes and rewrites ONLY what it owns: rules named claude-md-*.md, symlinks into ~/.claude/skills,
 and skill folders that hold the marker file below. Everything else in ~/.gemini is left alone.

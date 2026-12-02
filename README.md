@@ -7,6 +7,8 @@ plugins and MCP servers. Works on Windows and macOS.
 Your own AI agent installs it for you. It asks what you want through short menus and installs only
 what you pick.
 
+Overview page: https://mindful-fennel-tq8q.here.now/
+
 ## Quick start: paste one line
 
 Open Claude Code (or `agy`) in any folder and paste this:
@@ -72,6 +74,7 @@ The full list, item by item: [INVENTORY.md](INVENTORY.md).
 | [GAUNTLET-SETUP.md](GAUNTLET-SETUP.md) | Multi-model code review: OpenRouter / apikey.fun options and prices |
 | [agy/AGY-SETUP.md](agy/AGY-SETUP.md) | Bringing the same setup to Antigravity |
 | [integrations/windows/](integrations/windows/) | Optional: Explorer right-click "Open with Claude Code / Antigravity" |
+| [site/](site/) | The overview page, built from INVENTORY.md. After any kit change: `python site/build.py`, then publish `site/dist` to the slug in `site/SLUG` (command in `site/build.py`) |
 
 Third-party skills keep their own LICENSE files. Skills without a license that allows
 redistribution are listed in INVENTORY.md with their source instead of included.
