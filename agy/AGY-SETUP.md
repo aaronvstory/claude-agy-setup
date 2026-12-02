@@ -102,6 +102,21 @@ from the current prompt and does not replay old history.
 Keep agy's skill count low. agy drops skills past its context budget without a warning (measured:
 251 of 259 loaded), so a large command pack can push out the skills you need.
 
+### T3 Code (optional GUI for Claude Code and agy)
+
+T3 Code (github.com/pingdotgg/t3code) drives your installed Claude Code with your full `~/.claude`
+setup. For agy it uses a private profile per instance (`~/.t3/userdata/providers/antigravity/<id>/`)
+that keeps its own login, hooks and MCP servers, on purpose. Checked 2026-12-02 on agy 1.5.22:
+
+1. Settings → Providers → Antigravity: set **Binary path** to `agy`.
+2. Run `sync-agy.py`. It copies your agy rules into each T3 Code profile and points the profile's
+   `config/skills.json` at `~/.gemini/skills`. Run it again after you add an instance.
+3. Login without a browser: write your existing agy login JSON (OS keyring item `gemini` /
+   `antigravity`; on macOS strip the `go-keyring-base64:` prefix and decode) to
+   `<profile>/antigravity-acp/antigravity-oauth-token`. agy does not read `acp_token.json`.
+4. Two machines: Settings → Labs → **Linked environments** on both, then link them (LAN or
+   Tailscale). Agents on one machine can then start and message threads on the other.
+
 ## 5. MCP servers
 
 `agy mcp add [flags] <name> <command> [args...]` takes the same servers as Claude Code
