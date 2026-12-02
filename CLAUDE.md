@@ -97,9 +97,9 @@ CLAUDE.md.
   padding in threes, no title-case headings, no decorative emoji. Say the concrete thing: a
   mechanism or a number, not a feeling.
 
-## Find the existing solution before writing custom code
+## Research what exists before any new work
 
-Before you write a script, hook, converter or integration, look for one that exists:
+Before any new work (a feature, tool, page, workflow, fix, script, hook or integration), look for what already exists:
 1. The tool's own docs: README, INSTALL.md and docs/ in the installed package or plugin folder.
 2. GitHub: `gh search repos`, `gh search code`, the project's issues.
 3. Web search (exa).
@@ -120,7 +120,7 @@ Bug fixes go at the root cause, in the shared function all callers use.
 | `glm` (and the gauntlet legs) | Before every merge, inside `/gauntlet`. Run in the background, read the output file. | Mandatory |
 | `brainstorming` | Before any creative or feature work. Plan before you build. | Mandatory |
 | `writing-clearly-and-concisely`, `unslop` | Any prose a human reads. | Mandatory |
-| `claude-reflect` (plugin) | Captures corrections. When the session starts with pending learnings or the user corrected you, run `/reflect` yourself at the next work boundary and before context compacts. Do not wait for the user to type it. | Mandatory |
+| `claude-reflect` (plugin) | Captures corrections. When the session starts with pending learnings or the user corrected you, run `/reflect` yourself at the next work boundary and before context compacts, and bank every real learning without asking. Report what you banked. | Mandatory |
 | `vercel-react-best-practices` | Writing or reviewing React / Next.js. | Auto |
 | `impeccable` before the first UI file, `better-*` while building, `better-interface` after it renders | Any UI: apps, pages, dashboards, components. See "Design work" below. | Mandatory |
 | `tailwind-design-system` | Tailwind v4 tokens and theming. | Auto |
