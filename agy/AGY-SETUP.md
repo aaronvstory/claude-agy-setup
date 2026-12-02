@@ -89,7 +89,6 @@ Keep agy's skill count low. agy drops skills past its context budget without a w
 
 ```
 agy mcp add -e EXA_API_KEY=YOUR_EXA_KEY exa npx --yes exa-mcp-server
-agy mcp add serena uvx --from git+https://github.com/oraios/serena serena start-mcp-server --context=claude-code --project-from-cwd
 agy mcp list
 ```
 

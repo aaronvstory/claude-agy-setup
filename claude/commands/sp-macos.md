@@ -15,7 +15,6 @@ allowed-tools:
     SlashCommand,
     MCPSearch,
     mcp__sequential-thinking,
-    mcp__serena,
     mcp__desktop-commander,
     mcp__memory,
     mcp__brave-search,
@@ -97,69 +96,13 @@ Use file system tools to create it at /a0/usr/projects/<folder-name>/""",
 ---
 name: sp-macos
 
-## 🔴 MANDATORY SERENA USAGE RULES
-
-**CRITICAL**: For ANY code-related task, you MUST:
-
-1. **ALWAYS** use `mcp__serena__get_symbols_overview` before reading code files
-2. **ALWAYS** use `mcp__serena__search_for_pattern` instead of Grep for code search
-3. **ALWAYS** use `mcp__serena__find_symbol` to locate functions/classes/methods
-4. **ALWAYS** use `mcp__serena__find_referencing_symbols` to track usage
-5. **ALWAYS** use `mcp__serena__replace_symbol_body` for code modifications
-6. **NEVER** use Read tool for code files - use `mcp__serena__read_file` instead
-7. **NEVER** use Edit tool for code - use Serena's semantic editing tools
-
-**When /sp detects ANY of these keywords, Serena is MANDATORY:**
-
-- "code", "function", "class", "method", "variable", "import", "export"
-- "bug", "error", "fix", "refactor", "optimize", "analyze"
-- "component", "API", "database", "query", "schema"
-- File extensions: .js, .ts, .tsx, .py, .go, .rs, .java, .cpp, .cs
-
-**Serena Dashboard**: http://127.0.0.1:24282/dashboard/index.html (show this link when using Serena)
-
-### ⚡ Why Serena is MANDATORY (Efficiency Comparison)
-
-**WITHOUT Serena (SLOW & WASTEFUL):**
-
-```javascript
-// ❌ Read entire file (wastes tokens)
-Read("src/auth/login.ts") // 500+ lines, 10K+ tokens
-
-// ❌ Grep for pattern (text-only, no semantic understanding)
-Grep("loginUser") // Returns text snippets, no structure
-
-// ❌ Edit blind (can break code, no cross-references)
-Edit("src/auth/login.ts", old, new) // Might break callers
-```
-
-**Result**: 10K+ tokens used, no semantic understanding, risky edits
-
-**WITH Serena (FAST & SMART):**
-
-```javascript
-// ✅ Get only the symbol overview (50-100 tokens)
-mcp__serena__get_symbols_overview("src/auth/login.ts")
-
-// ✅ Find exact symbol with semantic understanding
-mcp__serena__find_symbol("loginUser", include_body: true) // Returns just that function
-
-// ✅ Track all references before editing
-mcp__serena__find_referencing_symbols("loginUser") // Shows all callers
-
-// ✅ Safe semantic edit
-mcp__serena__replace_symbol_body("loginUser", newCode) // Updates symbol cleanly
-```
-
-**Result**: ~500 tokens used (95% reduction), semantic understanding, safe edits
-
 ## 🧠 Deep Think Boot Sequence
 
 1. **Start with structured reasoning** – launch `mcp__sequential-thinking__sequentialthinking` with a minimum of 6 planned thoughts (increase as needed) to map scope, risks, and desired artifacts before touching files.
-2. **Bind Serena immediately** – call `mcp__serena__activate_project` (or confirm active project) and pull `mcp__serena__get_current_config` so every subsequent code touch uses semantic workflows (overview → find_symbol → find_referencing_symbols → replace_symbol_body).
+2. **Map the code first** – use Glob and Grep to locate files, symbols and callers, then Read the relevant code before any Edit.
 3. **Fan out the expert cohort** – use the Task tool to spawn `frontend-expert`, `backend-expert`, `testing-expert`, `devops-expert`, `research-expert`, `memory-expert`, and `workspace-organizer` in parallel; each expert must persist findings under `.claude/research/`.
 4. **Prime the full MCP mesh** – activate Context7 for framework intelligence, Shadcn-UI for UI scaffolding, Desktop Commander for workspace scans/cleanup, Memory for knowledge graph updates, GitHub for VCS actions, and Brave/Perplexity/Exa for external research (all in parallel to minimize latency).
-5. **Establish guardrails** – ensure Desktop Commander runs reserved-file cleanup checks, Memory records key decisions, and Serena Diff/validation steps are lined up before edits are applied.
+5. **Establish guardrails** – ensure Desktop Commander runs reserved-file cleanup checks, Memory records key decisions, and diff/validation steps are lined up before edits are applied.
 
 ---
 name: sp-macos
@@ -226,11 +169,10 @@ name: sp-macos
 
 ## Overview
 
-The `/sp` command is your MASTER CONTROL for intelligent orchestration of the entire Claude Code ecosystem. With access to **129 tools across 11 MCP servers**, it automatically coordinates all 7 research experts, activates relevant MCPs, performs cleanups, and delivers optimal solutions.
+The `/sp` command is your MASTER CONTROL for intelligent orchestration of the entire Claude Code ecosystem. With access to a large set of tools across many MCP servers, it automatically coordinates all 7 research experts, activates relevant MCPs, performs cleanups, and delivers optimal solutions.
 
-### Available MCP Tools (129 Total)
+### Available MCP Tools
 
-- **Serena**: 26 semantic code intelligence tools
 - **Desktop Commander**: 24 file system & process tools
 - **chrome-devtools**: browser automation & testing tools
 - **Memory**: 9 knowledge graph tools
@@ -250,45 +192,49 @@ The `/sp` command is your MASTER CONTROL for intelligent orchestration of the en
 ### Phase 1: Analysis & Planning (0-5 seconds)
 
 1. **Sequential Thinking** → `mcp__sequential-thinking__sequentialthinking` for deep analysis
-2. **Serena Check** → If ANY code keyword detected, IMMEDIATELY use Serena tools
+2. **Code Check** → If ANY code keyword detected, locate the code with Grep/Glob before editing
 3. **Context Detection** → Identify task domains using all available MCPs
 4. **Agent Selection** → Spawn relevant experts via `Task` tool
 5. **MCP Activation** → Proactively enable ALL needed servers (no permission needed)
 6. **Workspace Scan** → `mcp__desktop-commander__list_directory` for cleanup check
 
-### 🎯 Mandatory Serena Workflow Examples
+### 🎯 Code Workflow Examples
 
 **Example 1: "Fix bug in authentication"**
 
 ```javascript
 // STEP 1: Find the code
-await mcp__serena__search_for_pattern({
-  substring_pattern: "authentication|auth",
-  restrict_search_to_code_files: true,
+await Grep({
+  pattern: "authentication|auth",
+  output_mode: "files_with_matches",
 });
 
 // STEP 2: Get symbol overview
-await mcp__serena__get_symbols_overview({
-  relative_path: "auth/login.ts",
+await Grep({
+  pattern: "^export (function|const|class)",
+  path: "auth/login.ts",
+  output_mode: "content",
 });
 
 // STEP 3: Find specific function
-await mcp__serena__find_symbol({
-  name_path: "loginUser",
-  include_body: true,
+await Grep({
+  pattern: "function loginUser",
+  output_mode: "content",
+  "-n": true,
 });
 
 // STEP 4: Find all usages
-await mcp__serena__find_referencing_symbols({
-  name_path: "loginUser",
-  relative_path: "auth/login.ts",
+await Grep({
+  pattern: "loginUser",
+  output_mode: "content",
+  "-n": true,
 });
 
 // STEP 5: Apply fix
-await mcp__serena__replace_symbol_body({
-  name_path: "loginUser",
-  relative_path: "auth/login.ts",
-  body: "// fixed code here",
+await Edit({
+  file_path: "auth/login.ts",
+  old_string: "// old code here",
+  new_string: "// fixed code here",
 });
 ```
 
@@ -296,20 +242,21 @@ await mcp__serena__replace_symbol_body({
 
 ```javascript
 // STEP 1: List project files
-await mcp__serena__list_dir({
-  relative_path: ".",
-  recursive: true,
+await Glob({
+  pattern: "**/*",
 });
 
 // STEP 2: Get overview of main files
-await mcp__serena__get_symbols_overview({
-  relative_path: "src/index.ts",
+await Grep({
+  pattern: "^export (function|const|class)",
+  path: "src/index.ts",
+  output_mode: "content",
 });
 
 // STEP 3: Search for patterns
-await mcp__serena__search_for_pattern({
-  substring_pattern: "export.*class|export.*function",
-  restrict_search_to_code_files: true,
+await Grep({
+  pattern: "export.*class|export.*function",
+  output_mode: "content",
 });
 ```
 
@@ -342,10 +289,6 @@ await mcp__serena__search_for_pattern({
    - `workspace-organizer` → File cleanup
 
 3. **MCP Integration** (Automatic):
-   - **Serena** → AUTO-ACTIVATED for code tasks (runs silently)
-     - If project has code: `mcp__serena__activate_project` runs first
-     - Dashboard: http://127.0.0.1:24282/dashboard/index.html
-     - All code operations use `mcp__serena__*` tools
    - **Ref MCP** → Framework docs
    - **Exa/Perplexity** → Web research
    - **Chrome-Devtools** → UI testing
@@ -377,16 +320,15 @@ await mcp__serena__search_for_pattern({
 - `mcp__sequential-thinking__*` for structured analysis
 - `mcp__perplexity__*` / `mcp__exa-search__*` / `mcp__brave-search__*` (agent chooses best for situation)
 - `mcp__github__*` for GitHub issues mining
-- `mcp__serena__*` for code tracing
+- `Grep` / `Read` for code tracing
 - **Keywords**: "bug", "error", "crash", "mysterious", "intermittent", "integration issue", "not working", "performance degradation"
 
 ### Code Tasks → Activates:
 
-- `mcp__serena__*` for semantic analysis
+- `Grep` / `Read` for code analysis
 - `frontend-expert` for UI components
 - `backend-expert` for API design
 - `testing-expert` for test coverage
-- Dashboard: http://127.0.0.1:24282/dashboard/index.html
 
 ### Research Tasks → Activates:
 
@@ -413,7 +355,7 @@ await mcp__serena__search_for_pattern({
 
 1. Structured analysis (sequential-thinking MCP)
 2. Multi-source research (1-problem-solver-specialist intelligently uses: GitHub, Perplexity/Exa, Brave, Context7)
-3. Code tracing (Serena MCP for symbol analysis)
+3. Code tracing (Grep for symbols and callers)
 4. Root cause identification (problem-solver with evidence synthesis across sources)
 5. Solution validation (testing-expert)
 6. Save findings to `.claude/research/problem-solver/`
@@ -431,7 +373,7 @@ await mcp__serena__search_for_pattern({
 ### For "Fix X" requests:
 
 1. Analyze problem (sequential-thinking)
-2. Search codebase (Serena MCP)
+2. Search codebase (Grep, Glob)
 3. Research solutions:
    - Simple fixes: Direct Context7 lookup
    - Complex/mysterious issues: 1-problem-solver-specialist (uses Context7, Perplexity, Exa, GitHub, Brave)
@@ -507,7 +449,7 @@ All experts save detailed research to:
 **Orchestrates:**
 
 - Sequential thinking → Security analysis
-- Serena MCP → Current auth code analysis
+- Grep / Read → Current auth code analysis
 - backend-expert → Security patterns
 - research-expert → Latest auth standards
 - testing-expert → Security test coverage
@@ -521,7 +463,7 @@ During execution, you'll see:
 ```
 🔍 Analyzing request...
 🧠 Spawning experts: [frontend, backend, testing]
-🔌 Activating MCPs: [serena, context7, shadcn-ui]
+🔌 Activating MCPs: [context7, shadcn-ui]
 📚 Research in progress...
 💾 Saving to .claude/research/
 🔨 Implementing solution...
@@ -536,19 +478,8 @@ During execution, you'll see:
 - ⚙️ **Implementing** - Applying changes
 - ✅ **Complete** - Task finished successfully
 
-## 🔴 Automatic Serena Integration
-
-When `/sp` detects code-related tasks, it automatically:
-
-1. Activates Serena silently if not already running
-2. Uses `mcp__serena__activate_project` to bind to current project
-3. Employs semantic tools for all code operations
-4. Shows dashboard link when performing code analysis
-5. No manual `/serena` command needed - fully automatic!
-
 ## Related Commands
 
-- `/serena` - Manual Serena activation (optional, /sp handles it)
 - `/analyze` - Deep code analysis
 - `/test` - Comprehensive testing
 - `/clean` - Workspace cleanup only
@@ -559,7 +490,6 @@ When `/sp` detects code-related tasks, it automatically:
 
 ### Code Analysis & Modification
 
-✅ All 26 Serena tools (`mcp__serena__*`)
 ✅ All 24 Desktop Commander tools (`mcp__desktop-commander__*`)
 ✅ Sequential thinking for complex analysis
 
@@ -584,7 +514,7 @@ When `/sp` detects code-related tasks, it automatically:
 
 - 🧠 **Intelligent** - Auto-activates optimal tool combinations
 - ⚡ **Fast** - Parallel processing across all MCPs
-- 📚 **Comprehensive** - 129 tools at your disposal
+- 📚 **Comprehensive** - a large set of tools at your disposal
 - 💾 **Efficient** - 87% token reduction via research files
 - 🔄 **Automatic** - Zero manual MCP coordination
 - 🔓 **Unrestricted** - No permission prompts, instant execution

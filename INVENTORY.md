@@ -16,7 +16,7 @@ Friend's most-used: `/catchup` (83x), `/handoff`, `/sp`, `/triplecheck`, `/afk`,
 | `/catchup` | core | Reconcile this box with the remote (intelligent merge), light cross-OS sanity check, then relaunch the app | git; written for 2 machines, adapt |
 | `/deep` | core | /deep - Deep Dive Mode for Current Session | - |
 | `/design` | core | Design system architecture, APIs, and component interfaces | - |
-| `/disable-all-mcps` | optional | Disable all MCPs except desktop-commander and serena for this project | - |
+| `/disable-all-mcps` | optional | Disable all MCPs except desktop-commander for this project | - |
 | `/document` | core | /document - Document Progress & Findings | - |
 | `/dualcheck-macos` | optional | Dual-AI analysis (Gemini + Droid) - FAST code review OR custom prompts for any task (macOS) | Gemini CLI + Droid |
 | `/dualcheck` | optional | Dual-AI analysis (Gemini + Droid) - FAST code review OR custom prompts for any task | Gemini CLI + Droid |
@@ -26,13 +26,11 @@ Friend's most-used: `/catchup` (83x), `/handoff`, `/sp`, `/triplecheck`, `/afk`,
 | `/gauntlet` | core | Run the review gauntlet on the current branch: a code-reviewer subagent + /glm + /deepseek through OpenRouter + /gemini (Gemini 4 Neon, high) through agy on ... | glm skill + keys, code-reviewer agent |
 | `/git` | core | Git operations with intelligent commit messages and branch management | - |
 | `/handoff` | core | Create session handoff before context limit - preserves full work state for fresh session | - |
-| `/hulud-kit` | core | Supply chain audit — scans installed packages and project files for Shai-Hulud / TeamPCP indicators | extras/shai-hulud/ -> ~/.shai-hulud/ |
-| `/investigate` | optional | Full autonomous investigation of a project using ALL tools (A0, Serena, Gemini, Codex, Chrome) | several MCPs/CLIs, adapt |
+| `/investigate` | optional | Full autonomous investigation of a project using ALL tools (A0, Gemini, Codex, Chrome) | several MCPs/CLIs, adapt |
 | `/organize` | optional | Intelligently organize projects: archive clutter, consolidate redundant files, verify usage. Single comprehensive plan, minimal back-and-forth. | PowerShell helper (Windows) |
 | `/pr-review` | core | Intelligent PR workflow: auto-detects PR, analyzes bot comments, identifies unaddressed issues, triggers re-reviews only when needed | gh CLI |
 | `/project` | optional | Project directory management with border validation integration | - |
 | `/reflect` | core | Shortcut for /claude-reflect:reflect. Process queued corrections into CLAUDE.md (with review). | - |
-| `/serena-setup` | optional | Set up project-specific Serena MCP configuration in .mcp.json | Serena MCP |
 | `/sp-macos` | optional | SuperPower command - Intelligent orchestration of ALL agents, MCPs, and automatic cleanups (macOS) | macOS variant, install as sp |
 | `/sp` | optional | SuperPower command - Intelligent orchestration of ALL agents, MCPs, and automatic cleanups | Windows variant |
 | `/superpowers-brainstorm` | core | Interactive design refinement using Socratic method | - |
@@ -97,12 +95,12 @@ Each skill also becomes a `/name` command in agy. Rows marked "not in public rep
 | `claude/scripts/gauntlet-stats.py` | `~/.claude/scripts/` | Gauntlet scoreboard ledger (`/gauntlet` logs to it). |
 | `claude/scripts/cli-autoupdate.sh` | `~/.claude/scripts/` | SessionStart hook: updates the npm AI CLIs (codex, opencode) every 12 h in the background. Edit its `PKGS` list. Optional. |
 | `claude/statusline/enhanced-statusline.js` | `~/.claude/statusline/` | Status line: model, dir, git, context bar, cost, weather, BTC. Set weather in `config.local.json` next to it: `{"cityName":"Berlin,DE","latitude":52.52,"longitude":13.40,"defaultLocation":"Berlin"}`. Needs Node. |
-| `extras/shai-hulud/` | `~/.shai-hulud/` | Scripts behind `/hulud-kit` (npm/PyPI supply-chain audit). |
 | `claude/windows/pre-bash-msys-path.js` | `%USERPROFILE%\.claude\hooks\` | Windows only. PreToolUse hook: blocks `/c/...` paths that native Windows tools can't open. |
 | `claude/commands/contextListFolders.ps1` | `~/.claude/commands/` | PowerShell helper used by `/organize`. |
 | `integrations/security/pre-skill-shell-guard.js` | `~/.claude/hooks/` | Recommended. PreSkillShellCommand hook (Claude Code 2.1.332+, Node): blocks the shell commands a poisoned skill or command runs as it loads (downloads, encoded PowerShell, script hosts, Defender or startup changes, credential files). Logs every one to `~/.claude/logs/skill-shell.log`. Normal ones (`git status`, `ls`, `date`) pass. |
 | `integrations/reflect/reflect_boost.py` | `~/.claude/scripts/` + a `UserPromptSubmit` hook | Recommended with claude-reflect. Catches the corrections claude-reflect's own detector misses ("i told u not to...", "dont keep...", "u forgot...", "from now on...", "dont ever...", "always run..."), measured 6 of 15 real corrections caught before and 15 of 15 after, with no false alarms on 22 ordinary requests. Writes to the same queue, so `/reflect` sees one list. |
 | `integrations/reflect/agy-reflect-capture.py` | `~/.claude/scripts/` + `~/.gemini/config/hooks.json` | Recommended with agy. Lets agy capture corrections into claude-reflect's queue (with `reflect_boost.py`), so `/reflect` learns from both tools. See `agy/AGY-SETUP.md` "Learning in agy". |
+| `integrations/herenow/herenow-pii-guard.js` | `~/.claude/hooks/` + a `PreToolUse` (`Bash\|PowerShell`) hook | With `here-now`. Before a here.now publish runs, scans the text files it names and blocks the publish on: the OS username or hostname, a term from `~/.herenow/pii-terms.txt` (other machines, real names, handles), a home-folder path, an email, a Tailscale IP or an API key. Binary files are not scanned. Off switch: `HERENOW_PII_GUARD=off`. |
 | `integrations/design/design-gate.js` | `~/.claude/hooks/` + a `UserPromptSubmit` and a `PreToolUse` (`Write\|Edit\|MultiEdit`) hook | Recommended with the design skills. A prompt about UI work gets the design workflow (`impeccable` first, `better-*` while building, `better-interface` review last). The first writes to a UI file (`.tsx`, `.css`, `.html`...) are denied until a design skill is loaded, at most twice per session. Measured: an app build with no gate called zero skills. With the gate, a test build loaded `impeccable` before it wrote any HTML. Off switch: `DESIGN_GATE=off`. |
 | `integrations/permissions/permission-autoyes.js` | `~/.claude/hooks/` + a `PermissionRequest` hook | Optional, ask first. Answers permission prompts: allows all in bypass mode, allows all but destructive commands (`rm -rf`, `git reset --hard`, force push, DROP) in auto mode, and leaves other modes and all questions and plan approvals alone. Project `ask` rules prompt even in bypass mode, and auto mode ignores a `Bash(*)` allow rule. This hook stops both. Logs each prompt to `~/.claude/logs/permission-requests.log`. |
 | `integrations/windows/install.ps1` | run it, nothing to copy | Windows only, optional. Explorer right-click "Open with Claude Code" and "Open with Antigravity" (HKCU, no admin). Icons come from `claude.exe` and the Antigravity app. `uninstall.ps1` removes them. |
@@ -142,8 +140,7 @@ See `claude/mcp-servers.example.json`.
 | Server | What | Needs |
 |---|---|---|
 | `exa` | Web search and page fetch | Exa API key (exa.ai) |
-| `serena` | Symbol-level code navigation and edits | `uv` installed |
-| `rea` | Reverse-engineering toolkit (207 tools) behind the `reverse-engineer-anything` skill. Claude Code: `npx -y rea-agents@6.5.0 setup --client claude_code --yes` (registers the server and installs the skill; run it once per `CLAUDE_CONFIG_DIR` profile). agy: `agy mcp add rea <same command>`, not `--client antigravity` (that adds a second skill copy in `~/.gemini/config/skills`). Check: `npx -y rea-agents@6.5.0 doctor --client claude_code --json`. | Node. Engines are separate: JADX (Android, needs a JDK), Ghidra 12.1.x + a 64-bit JDK 25+ (native binaries; Ghidra 12.2 and JDK 21 are rejected), IDA optional. |
+| `rea` | Reverse-engineering toolkit (207 tools) behind the `reverse-engineer-anything` skill. Claude Code: `npx -y rea-agents@6.5.0 setup --client claude_code --yes` (registers the server and installs the skill; run it once per `CLAUDE_CONFIG_DIR` profile). agy: `agy mcp add rea <same command>`, not `--client antigravity` (that adds a second skill copy in `~/.gemini/config/skills`). Check: `npx -y rea-agents@6.5.0 doctor --client claude_code --json`. | Node. Engines are separate: JADX (Android, needs a JDK), Ghidra 12.1.x with a 64-bit JDK 21+ (native binaries; REA 6.5.0 rejects Ghidra 12.2, so install 12.1.4 next to it and point `GHIDRA_INSTALL_DIR` at it), IDA optional. |
 
 ## Not included (and why)
 

@@ -44,9 +44,6 @@
     "deepwiki": {
       "enabled": false
     },
-    "serena": {
-      "enabled": false
-    },
     "playwright": {
       "enabled": false
     },

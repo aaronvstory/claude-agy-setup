@@ -1,5 +1,5 @@
 ---
-description: Disable all MCPs except desktop-commander and serena for this project
+description: Disable all MCPs except desktop-commander for this project
 ---
 
 Please edit the `.claude.json` file for the current project and add this to the project's configuration:
@@ -25,6 +25,5 @@ Please edit the `.claude.json` file for the current project and add this to the 
 This will disable all MCPs except:
 
 - **desktop-commander** (file system operations)
-- **serena** (semantic code intelligence)
 
 After editing, the settings take effect immediately - no restart needed.

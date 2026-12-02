@@ -130,6 +130,14 @@ build and review.
 In Claude Code, `integrations/design/design-gate.js` enforces step 1. agy has no such hook, so it
 follows this rule from its synced rules.
 
+## Never publish PII
+
+A here.now Site (or any public URL) is public. Before every publish, remove usernames, machine and
+host names, real names, handles, home paths, emails, IP addresses, API keys and client data. Write
+"this PC" or "the Mac" instead, never initials. Check screenshots and PDFs by eye. In Claude Code,
+`integrations/herenow/herenow-pii-guard.js` blocks a publish that still holds them. agy follows this
+rule from its synced rules.
+
 ## Housekeeping
 
 - For cron changes use the CLI (`crontab -e` or a pipe into `crontab -`), not only a JSON config.

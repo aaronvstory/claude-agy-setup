@@ -109,7 +109,7 @@ grep -r "require.*filename\|import.*filename" . --include="*.js" --include="*.ts
 - `CLAUDE.md`, `GEMINI.md`, `AGENTS.md` - AI instructions
 - `.env`, `.env.*` - Environment configs
 - `package.json`, `package-lock.json` - Project configs
-- Active IDE caches (`.history/`, `.genkit/`, `.serena/`, `.taskmaster/`, `.kilocode/`) - Keep for active projects
+- Active IDE caches (`.history/`, `.genkit/`, `.taskmaster/`, `.kilocode/`) - Keep for active projects
 
 ---
 
@@ -271,7 +271,6 @@ For ACTIVE projects, keep these caches:
 
 - `.history/` - VS Code local history
 - `.genkit/` - Genkit runtime
-- `.serena/` - Serena MCP cache
 - `.taskmaster/` - Task master data
 - `.kilocode/` - Kilo code config
 
@@ -338,7 +337,6 @@ archive/
 # IDE caches (keep locally)
 .history/
 .genkit/
-.serena/
 .taskmaster/
 .kilocode/
 ```

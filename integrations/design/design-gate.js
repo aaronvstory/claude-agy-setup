@@ -8,7 +8,7 @@
 // - UserPromptSubmit: a prompt about UI or design work gets the design workflow as context (once per session).
 // - PreToolUse (Write|Edit|MultiEdit): the first writes to a UI file are denied until a design skill is
 //   loaded in the session. At most MAX_DENIALS denials per session, so a logic-only edit is never stuck.
-// Off switch: DESIGN_GATE=off. Install: integrations/design/README.md.
+// Off switch: DESIGN_GATE=off. Install: START-HERE.md step 6.
 const fs = require('fs');
 const os = require('os');
 const path = require('path');

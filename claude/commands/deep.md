@@ -140,7 +140,7 @@ Before any code changes or solutions:
 
 2. **Read all relevant context**
    - CLAUDE.md and project docs
-   - Related code files (use Serena's semantic tools)
+   - Related code files (use Grep and Read)
    - Recent git history for this area
    - Any existing tests or specs
 

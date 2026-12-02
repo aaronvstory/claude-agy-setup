@@ -222,7 +222,7 @@ codex exec "..." 2>&1 | tee "2026-01-10.codex.txt"
   with `-m <model>` only if you've verified the account can use it.
 - Deep reasoning capabilities
 - Best for logic, architecture, edge cases
-- **Agentic** - Loads MCP servers, calls tools (serena, etc.) internally
+- **Agentic** - Loads MCP servers, calls tools internally
 
 ---
 
@@ -248,4 +248,4 @@ If you need to call MCP tools directly (e.g., for file access, web research):
 
 3. **Call the tool** with all required parameters
 
-**Common tools**: Serena (code analysis), Exa (web research), DeepWiki (repo docs)
+**Common tools**: Exa (web research), DeepWiki (repo docs)

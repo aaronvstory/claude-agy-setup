@@ -118,6 +118,9 @@ Do only the steps for what your user picked. Say one short line as each step fin
    With the design skills, also install `integrations/design/design-gate.js` to `~/.claude/hooks/`
    and wire its `UserPromptSubmit` and `PreToolUse` blocks (Recommended preset). Without it, a model
    builds UI from its defaults and never loads the design skills.
+   With `here-now`, also install `integrations/herenow/herenow-pii-guard.js` to `~/.claude/hooks/`, wire
+   its `PreToolUse` block, and write `~/.herenow/pii-terms.txt` (chmod 600): your user's other
+   machine names, usernames, real name and handles, one per line. A here.now Site is public.
    If your user said yes to "Auto-answer prompts" (Round 3), install
    `integrations/permissions/permission-autoyes.js` to `~/.claude/hooks/` and add a
    `"PermissionRequest": [{ "hooks": [{ "type": "command", "command": "node <path>/permission-autoyes.js", "timeout": 10 }] }]`
@@ -152,7 +155,6 @@ Do only the steps for what your user picked. Say one short line as each step fin
 - Plain command names are the Windows versions: `sp`, `triplecheck`, `dualcheck`,
   `analyze-codebase`. The `-macos` files are the Mac twins; skip them on Windows.
 - `/organize` uses `claude/commands/contextListFolders.ps1` (PowerShell 7, `pwsh`).
-- `/hulud-kit` uses `extras/shai-hulud/shai-hulud-audit.ps1` on Windows.
 - agy: use `agy/agydsp.cmd` for cmd/PowerShell and `agy/agydsp` for Git Bash. `sync-agy.py` copies
   skill folders when Windows refuses symlinks (no Developer Mode); a re-run refreshes the copies.
 - `mactuneup` is macOS-only: skip it.

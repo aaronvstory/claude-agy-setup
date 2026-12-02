@@ -13,7 +13,6 @@ allowed-tools:
     TodoWrite,
     AskUserQuestion,
     MCPSearch,
-    mcp__serena,
     mcp__desktop-commander,
   ]
 description: "Dual-AI analysis (Gemini + Droid) - FAST code review OR custom prompts for any task"
@@ -1049,9 +1048,9 @@ Fix issues based on user selection from Phase 5.5, in priority order: CRITICAL �
 
 For each issue:
 
-1. Open the relevant code (prefer Serena for semantic edits):
-   - `mcp__serena__get_symbols_overview`
-   - `mcp__serena__find_symbol` / `mcp__serena__search_for_pattern`
+1. Open the relevant code:
+   - `Grep` to find the symbol and its callers
+   - `Read` for the relevant range
 2. Apply the smallest safe change that resolves the issue.
 3. Rerun the most relevant validator(s) after each severity tier.
 4. Append a “Fix Log” section to the report describing what changed.
@@ -1060,7 +1059,6 @@ For each issue:
 
 1. Fix CRITICAL issues first (repeat for HIGH, MEDIUM, LOW):
    - For each issue, open the file and fix directly.
-   - Prefer Serena semantic tools when available.
 
 2. After each severity tier:
    - Run validators (see below).

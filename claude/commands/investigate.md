@@ -12,14 +12,13 @@ allowed-tools:
     WebSearch,
     WebFetch,
     mcp__sequential-thinking,
-    mcp__serena,
     mcp__agent-zero,
     mcp__claude-in-chrome,
     mcp__exa,
     mcp__context7,
     mcp__deepwiki,
   ]
-description: "Full autonomous investigation of a project using ALL tools (A0, Serena, Gemini, Codex, Chrome)"
+description: "Full autonomous investigation of a project using ALL tools (A0, Gemini, Codex, Chrome)"
 argument-hint: "[project-path] or blank for current directory"
 ---
 
@@ -102,13 +101,6 @@ Use your file system tools to create it at /a0/usr/projects/{PROJECT_NAME}/""",
 # If file doesn't exist, A0 had a path/permission issue
 ```
 
-### 0.3 Activate Serena for This Project
-
-```python
-mcp__serena__activate_project(project=PROJECT_PATH)
-mcp__serena__check_onboarding_performed()
-```
-
 ---
 
 ## Phase 1: Reconnaissance (Parallel)
@@ -139,17 +131,17 @@ a0_analysis = mcp__agent-zero__send_message(
 )
 ```
 
-### 1.2 Serena: Semantic Code Analysis
+### 1.2 Grep/Glob: Code Analysis
 
 ```python
 # Get project overview
-mcp__serena__list_dir(relative_path=".", recursive=true)
-mcp__serena__get_symbols_overview(relative_path="src/main.py")  # Adjust for project
+Glob(pattern="**/*")
+Grep(pattern="^(def|class) ", path="src/main.py", output_mode="content")  # Adjust for project
 
 # Search for common issues
-mcp__serena__search_for_pattern(
-    substring_pattern="TODO|FIXME|HACK|BUG",
-    restrict_search_to_code_files=true
+Grep(
+    pattern="TODO|FIXME|HACK|BUG",
+    output_mode="content"
 )
 ```
 
@@ -325,7 +317,7 @@ Save to `.claude/research/investigation-report.md`:
 | Tool               | Findings |
 | ------------------ | -------- |
 | A0 (execution)     | X issues |
-| Serena (semantic)  | X issues |
+| Grep (code search) | X issues |
 | Gemini (practices) | X issues |
 | Codex (logic)      | X issues |
 | Chrome (UI)        | X issues |
@@ -365,7 +357,7 @@ A0 CANNOT access user home directories or Claude Code global config!
 Now execute this investigation autonomously:
 
 1. **Create A0 project** if not exists
-2. **Launch parallel analysis** (A0, Serena, Gemini, Codex)
+2. **Launch parallel analysis** (A0, Grep, Gemini, Codex)
 3. **Start web testing** with Claude in Chrome
 4. **Poll A0** for completion
 5. **Aggregate findings** into report

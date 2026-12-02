@@ -14,7 +14,6 @@ allowed-tools:
     TodoWrite,
     AskUserQuestion,
     MCPSearch,
-    mcp__serena,
     mcp__desktop-commander,
   ]
 description: "Triple-AI analysis (Gemini + Codex + Droid) - code review OR custom prompts for any task (macOS)"
@@ -88,7 +87,7 @@ When arguments start with a quoted string → passes that prompt to ALL THREE AI
 
 - **Gemini:** Visual polish, UX consistency, functional correctness, best practices (stdin piping works)
 - **Codex:** Deep logic, edge cases, architecture, type safety (stdin piping works)
-- **Droid (Claude Opus 4.5):** Security analysis, code quality, best practices, Serena MCP tools (via VibeProxy tunnel)
+- **Droid (Claude Opus 4.5):** Security analysis, code quality, best practices (via VibeProxy tunnel)
 
 **Consensus = Confidence (NOT Severity):**
 
@@ -965,7 +964,7 @@ Fix issues based on user selection, ordered by **confidence then severity**:
 
 For each issue:
 
-1. Open the relevant code (prefer Serena for semantic edits)
+1. Open the relevant code
 2. Apply the smallest safe change
 3. Rerun validators after each tier
 4. Append a "Fix Log" section to the report

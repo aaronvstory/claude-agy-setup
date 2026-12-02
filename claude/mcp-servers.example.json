@@ -1,7 +1,15 @@
 {
-  "_comment": "Add with the CLI (user scope), using YOUR keys. Equivalent commands:  claude mcp add -s user exa -e EXA_API_KEY=YOUR_KEY -- npx --yes exa-mcp-server   |   claude mcp add -s user serena -- uvx --from git+https://github.com/oraios/serena serena start-mcp-server --context=claude-code --project-from-cwd",
+  "_comment": "Add with the CLI (user scope), using YOUR keys. Equivalent command:  claude mcp add -s user exa -e EXA_API_KEY=YOUR_KEY -- npx --yes exa-mcp-server   |   rea (reverse engineering): npx -y rea-agents@6.5.0 setup --client claude_code --yes (see INVENTORY.md, MCP servers)",
   "mcpServers": {
-    "exa": { "command": "npx", "args": ["--yes", "exa-mcp-server"], "env": { "EXA_API_KEY": "YOUR_EXA_KEY" } },
-    "serena": { "type": "stdio", "command": "uvx", "args": ["--from", "git+https://github.com/oraios/serena", "serena", "start-mcp-server", "--context=claude-code", "--project-from-cwd"] }
+    "exa": {
+      "command": "npx",
+      "args": [
+        "--yes",
+        "exa-mcp-server"
+      ],
+      "env": {
+        "EXA_API_KEY": "YOUR_EXA_KEY"
+      }
+    }
   }
 }
