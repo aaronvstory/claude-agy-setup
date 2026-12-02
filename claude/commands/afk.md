@@ -1,6 +1,6 @@
 ---
 allowed-tools: [Bash, Read, Edit, Write, Glob, Grep, Agent, ScheduleWakeup, TodoWrite, WebFetch]
-description: "AFK autopilot: push branch, open PR, run code-reviewer subagent + /codex + /glm, address findings in a self-scheduled loop. No questions until I'm back."
+description: "AFK autopilot: push branch, open PR, run code-reviewer subagent + /gemini + /glm, address findings in a self-scheduled loop. No questions until I'm back."
 argument-hint: "[duration=1h] [interval=10m]   e.g. /afk   |   /afk 2h 15m"
 ---
 
@@ -50,14 +50,14 @@ Read this at the start of every iteration to know elapsed time and whether to st
 3. **Open PR** if none exists for this branch (`gh pr view` to check). Title under 70 chars; body with Summary + Test plan. If a PR already exists, reuse it.
 4. **Save `pr_number`** into state file.
 5. **Kick off code-reviewer subagent** via `Agent` tool against the full branch diff vs. base. Tell it: "Review every changed file on this branch for correctness, cross-platform issues (macOS + Windows path handling, line endings, shell calls, fs casing), security, and obvious bugs. Report findings as a prioritized list with file:line refs."
-6. **Run `/codex` on the same diff** via the `codex` skill, in PARALLEL with step 5. It's a different high-quality model and the strongest second opinion available — required before any merge prep. Do NOT trigger GitHub review bots: they're billing-locked / paywalled / rate-limited / silently never run, so waiting on them wastes the loop.
+6. **Run `/gemini` on the same diff** via the `gemini` skill, in PARALLEL with step 5. It's a different high-quality model and the strongest second opinion available — required before any merge prep. Do NOT trigger GitHub review bots: they're billing-locked / paywalled / rate-limited / silently never run, so waiting on them wastes the loop.
 7. **Skip ahead** to "Schedule next iteration."
 
 ### Iterations 1..N
 
 1. **Read state file.** If `now >= deadline`, jump to "Final wrap-up."
 2. **Fetch PR status:** `gh pr view <pr_number> --json comments,reviews,statusCheckRollup`.
-3. **Diff against last iteration** — collect the code-reviewer subagent's and `/codex`'s findings from the previous round, plus any real CI failures. Ignore review-bot silence; it is not a signal.
+3. **Diff against last iteration** — collect the code-reviewer subagent's and `/gemini`'s findings from the previous round, plus any real CI failures. Ignore review-bot silence; it is not a signal.
 4. **Categorize each finding:**
    - **Actionable** — real bug, real cross-platform issue, real regression. **Fix it.**
    - **False positive** — local-app auth/CSRF warnings, opinions about style, etc. Note and skip.
@@ -66,9 +66,9 @@ Read this at the start of every iteration to know elapsed time and whether to st
 6. **Push** when done. Don't push broken code — if a fix breaks tests, revert that commit and log the attempt.
 7. **Cross-platform sweep (every 2nd iteration):** scan changed files for Windows/macOS portability issues — hardcoded `/` paths, `os.system` calls, shell-specific commands, case-sensitive imports, CRLF/LF mismatches. Fix what's clearly wrong. CLAUDE.md emphasizes cross-platform parity for this user.
 8. **Polish sweep (every 3rd iteration):** pick one rough edge from the codebase that the user would notice — broken error message, missing loading state, dead code, an outdated comment, a TODO that's now stale — and fix it. Don't sprawl: one item per sweep.
-9. **Re-run the code-reviewer subagent, `/codex` AND `/glm`** (in parallel) if substantial changes since last run (>5 files or >100 LOC changed). Otherwise skip to save tokens.
-10. **Whenever you're unsure** about a fix, a trade-off, or an unfamiliar subsystem — run `/codex` on it even outside the cadence above. A second model's read is cheap next to a bad autonomous decision.
-11. **`/glm` is the third reviewer** (Zhipu GLM-5.3-Flash via apikey.fun, ~$0.008 a review): run it alongside the code-reviewer subagent and `/codex` on every review round. It is a third model family, so it catches what a Claude author and a Claude reviewer both miss. It is slow (~6 min) but cheap and it is a plain HTTPS call, so background it and read the output file — never run it inside a Task subagent.
+9. **Re-run the code-reviewer subagent, `/gemini` AND `/glm`** (in parallel) if substantial changes since last run (>5 files or >100 LOC changed). Otherwise skip to save tokens.
+10. **Whenever you're unsure** about a fix, a trade-off, or an unfamiliar subsystem — run `/gemini` on it even outside the cadence above. A second model's read is cheap next to a bad autonomous decision.
+11. **`/glm` is the third reviewer** (Zhipu GLM-5.3-Flash via apikey.fun, ~$0.008 a review): run it alongside the code-reviewer subagent and `/gemini` on every review round. It is a third model family, so it catches what a Claude author and a Claude reviewer both miss. It is slow (~6 min) but cheap and it is a plain HTTPS call, so background it and read the output file — never run it inside a Task subagent.
 11. **Append to `decisions_log`** a one-line entry: `iter N: <what you did> | <what you skipped and why>`.
 12. **Update `last_summary`** with a 2-3 sentence status.
 
@@ -85,8 +85,8 @@ Then **stop responding.** The wake-up will re-enter this command.
 
 ### Final wrap-up (deadline reached)
 
-1. Run one last code-reviewer subagent pass, one last `/codex` pass AND one last `/glm` pass.
-2. Write a final summary comment on the PR with: what was done, what the three reviewers flagged + how addressed, what was skipped + why, and a "ready to merge?" checklist (tests green ✅/❌, code-reviewer clean ✅/❌, codex clean ✅/❌, glm clean ✅/❌, cross-platform sanity ✅/❌).
+1. Run one last code-reviewer subagent pass, one last `/gemini` pass AND one last `/glm` pass.
+2. Write a final summary comment on the PR with: what was done, what the three reviewers flagged + how addressed, what was skipped + why, and a "ready to merge?" checklist (tests green ✅/❌, code-reviewer clean ✅/❌, gemini clean ✅/❌, glm clean ✅/❌, cross-platform sanity ✅/❌).
 3. Print the same summary to chat (so I see it when I return).
 4. **Do not call `ScheduleWakeup` again.** Loop ends.
 5. Leave the state file in place for forensics.
@@ -95,7 +95,7 @@ Then **stop responding.** The wake-up will re-enter this command.
 
 - **CI fails on something unrelated:** investigate; if flaky, retry once; if real, fix; if mysterious and 30+ min sink, log + skip.
 - **Bot suggests a refactor that touches >10 files:** skip, log in `decisions_log` as "deferred refactor."
-- **The code-reviewer and codex disagree:** reason it out yourself; prefer the one with a concrete failing scenario over the one stating a principle, and log which you sided with.
+- **The code-reviewer and gemini disagree:** reason it out yourself; prefer the one with a concrete failing scenario over the one stating a principle, and log which you sided with.
 - **You break a test you didn't write:** revert your change, log the attempt, don't fight it.
 - **PR has merge conflicts with base:** rebase or merge base in; resolve conflicts by preferring the change with tests. Don't `git checkout --theirs` blindly.
 - **You're idle (nothing to fix this iteration):** that's fine. Log "iter N: clean, no action" and schedule the next wake-up. Do **not** invent work to look busy.

@@ -152,8 +152,8 @@ Do only the steps for what your user picked. Say one short line as each step fin
 - Install `claude/windows/pre-bash-msys-path.js` to `%USERPROFILE%\.claude\hooks\`. It blocks
   `/c/Users/...` paths in Bash commands, which native Windows tools cannot open; `C:/Users/...`
   works everywhere.
-- Plain command names are the Windows versions: `sp`, `triplecheck`, `dualcheck`,
-  `analyze-codebase`. The `-macos` files are the Mac twins; skip them on Windows.
+- Plain command names are the Windows versions: `analyze-codebase`. The `-macos` file is the Mac
+  twin; skip it on Windows.
 - `/organize` uses `claude/commands/contextListFolders.ps1` (PowerShell 7, `pwsh`).
 - agy: use `agy/agydsp.cmd` for cmd/PowerShell and `agy/agydsp` for Git Bash. `sync-agy.py` copies
   skill folders when Windows refuses symlinks (no Developer Mode); a re-run refreshes the copies.
@@ -167,10 +167,8 @@ Do only the steps for what your user picked. Say one short line as each step fin
 
 - Hardcoded paths: the friend used `~/.claude/...` and `~/.local/bin/...` (macOS). On Windows,
   Git Bash paths and `%USERPROFILE%` apply; `glm-review.sh` already handles `cygpath`.
-- Commands with a `-macos` twin (`sp`, `triplecheck`, `dualcheck`, `analyze-codebase`): install
-  the one for their OS under the plain name.
-- `/triplecheck` and `/dualcheck` call other CLIs (Gemini CLI, Codex, Droid). Install those only
-  if the user wants those commands; otherwise skip the commands.
+- Commands with a `-macos` twin (`analyze-codebase`): install the one for their OS under the plain
+  name.
 - `/catchup` has examples from the friend's own projects. Keep the method, drop the examples.
 - `gauntlet.md` quotes the friend's choices ("no codex, no apikey.fun"). Rewrite those lines to
   match the backend your user picks in GAUNTLET-SETUP.md.

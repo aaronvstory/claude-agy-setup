@@ -21,9 +21,9 @@ header.top{padding:4.5rem 0 2.5rem}
 h1{font-size:clamp(2.2rem,5vw,3.4rem);line-height:1.05;letter-spacing:-.03em;margin:0 0 1rem;font-weight:750}
 .lede{font-size:1.2rem;color:var(--soft);max-width:44rem;margin:0}
 .lede strong{color:var(--ink);font-weight:600}
-.give{margin-top:2rem;display:flex;flex-wrap:wrap;align-items:center;gap:.75rem}
-.give .field{flex:1 1 22rem;display:flex;align-items:center;gap:.5rem;background:var(--panel);border:1px solid var(--rule);border-radius:10px;padding:.7rem .9rem;min-width:0}
-.give code{font:600 .98rem var(--mono);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.give{margin-top:2rem;display:grid;grid-template-columns:minmax(0,34rem) auto minmax(0,1fr);align-items:center;gap:.75rem}
+.give .field{display:flex;align-items:center;gap:.5rem;background:var(--panel);border:1px solid var(--rule);border-radius:10px;padding:.7rem .9rem;min-width:0}
+.give code{display:block;font:600 .98rem var(--mono);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:1}
 .btn{display:inline-flex;align-items:center;gap:.45rem;font:600 .95rem var(--sans);border:0;border-radius:10px;padding:.75rem 1.1rem;background:var(--accent);color:var(--accent-ink);cursor:pointer;transition:filter .2s,transform .2s cubic-bezier(.2,.8,.2,1)}
 .btn:hover{filter:brightness(1.08)}.btn:active{transform:translateY(1px)}
 .btn.done{filter:brightness(1.2)}
@@ -42,20 +42,25 @@ main{padding:3rem 0 4rem}
 .jump a{text-decoration:none;white-space:nowrap;color:var(--ink)}
 .jump a:hover{color:var(--accent)}
 .count{font-variant-numeric:tabular-nums;color:var(--soft);font-weight:500}
-.group{padding-top:2.25rem}
-.group h3{font-size:1.25rem;margin:0 0 .25rem;letter-spacing:-.01em}
-.note{margin:0 0 .5rem;color:var(--soft);font-size:.95rem}
-.rows{list-style:none;margin:0;padding:0}
-.row{display:grid;grid-template-columns:minmax(0,15rem) minmax(0,1fr) auto;gap:.25rem 1.5rem;align-items:baseline;padding:.65rem 0;border-bottom:1px solid var(--rule)}
-.name{font:600 .93rem var(--mono);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.what{margin:0;max-width:65ch}
-.needs{display:block;color:var(--soft);font-size:.88rem}
-.tags{display:flex;gap:.35rem;justify-content:flex-end}
-.tag{font-size:.78rem;white-space:nowrap;border:1px solid var(--rule);border-radius:999px;padding:.05rem .55rem;color:var(--soft)}
+.group{border-bottom:1px solid var(--rule)}
+.group summary{display:flex;align-items:baseline;gap:.6rem;cursor:pointer;list-style:none;padding:1.1rem 0 .9rem}
+.group summary::-webkit-details-marker{display:none}
+.group summary::before{content:"";width:.5rem;height:.5rem;border-right:2px solid var(--soft);border-bottom:2px solid var(--soft);transform:rotate(-45deg);transition:transform .2s cubic-bezier(.2,.8,.2,1);align-self:center;flex:none}
+.group[open] summary::before{transform:rotate(45deg)}
+.group summary:hover h3{color:var(--accent)}
+.group h3{font-size:1.25rem;margin:0;letter-spacing:-.01em;transition:color .15s}
+.note{margin:-.4rem 0 .6rem;color:var(--soft);font-size:.92rem;max-width:70ch}
+.rows{list-style:none;margin:0 0 1.2rem;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,27rem),1fr));column-gap:2.5rem}
+.row{padding:.6rem 0;border-top:1px solid var(--rule)}
+.top{display:flex;align-items:baseline;gap:.5rem;flex-wrap:wrap}
+.name{font:600 .92rem var(--mono);overflow-wrap:anywhere}
+.what{margin:.15rem 0 0;color:var(--soft);font-size:.95rem;line-height:1.5}
+.needs{display:block;font-size:.85rem;opacity:.85;margin-top:.1rem}
+.tag{font-size:.74rem;white-space:nowrap;border:1px solid var(--rule);border-radius:999px;padding:0 .5rem;color:var(--soft)}
 footer{border-top:1px solid var(--rule);padding:1.5rem 0 3rem;color:var(--soft);font-size:.9rem}
 footer p{margin:.2rem 0}
-@media (max-width:40rem){header.top{padding-top:3rem}.row{grid-template-columns:minmax(0,1fr) auto}.what{grid-column:1/-1}.tags{grid-row:1;grid-column:2}}
-@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.btn{transition:none}}
+@media (max-width:40rem){header.top{padding-top:3rem}.give{grid-template-columns:minmax(0,1fr)}.give .btn{justify-self:start}}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.btn,.group summary::before{transition:none}}
 </style>
 </head>
 <body>

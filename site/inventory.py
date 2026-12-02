@@ -55,6 +55,42 @@ def platforms(text, default=("cc", "agy", "win", "mac")):
     return [k for k in ("cc", "agy", "win", "mac") if k in p]
 
 
+PACKS = {  # skills or commands that ship together are one entry on the page
+    "Interface design pack": ({"better-accessibility", "better-colors", "better-interface", "better-layout", "better-typography",
+                               "better-ui", "better-writing", "break", "explain-interface", "interface-review", "state-machine",
+                               "teardown", "variant"},
+                              "Layout, type, colour, UI polish, copy and accessibility skills, plus a ranked interface review. One author."),
+    "Supacode": ({"supacode-cli", "supacode-deeplinks"}, "Control the Supacode app from the terminal and with supacode:// links."),
+    "/superpowers-*": ({"/superpowers-brainstorm", "/superpowers-write-plan", "/superpowers-execute-plan"},
+                       "Brainstorm, write a plan, then execute it in reviewed batches."),
+}
+# Where each hook or script runs. Checked 2026-12-02; agy has no tool hooks, so some work there as a rule only.
+HOOK_ON = {
+    "block-slow-full-suite.sh": ("cc", "rule"), "cli-autoupdate.sh": ("cc",), "pre-bash-msys-path.js": ("cc", "win"),
+    "contextListFolders.ps1": ("win",), "pre-skill-shell-guard.js": ("cc",), "agy-reflect-capture.py": ("agy",),
+    "herenow-pii-guard.js": ("cc", "rule"), "design-gate.js": ("cc", "rule"), "permission-autoyes.js": ("cc",),
+    "install.ps1": ("win",),
+}
+
+
+def packed(items, key="name"):
+    """Fold pack members into one entry; keep everything else in order and drop duplicates."""
+    out, seen, done = [], set(), set()
+    for it in items:
+        name = it[key]
+        pack = next((p for p, (members, _) in PACKS.items() if name in members), None)
+        if pack:
+            if pack not in done:
+                members, what = PACKS[pack]
+                out.append({**it, key: f"{pack} ({len(members)})", "what": what, "members": sorted(members)})
+                done.add(pack)
+            continue
+        if name not in seen:
+            seen.add(name)
+            out.append(it)
+    return out
+
+
 def load():
     s = sections((ROOT / "INVENTORY.md").read_text(encoding="utf-8"))
     commands = []
@@ -70,21 +106,18 @@ def load():
     hooks = []
     for r in table(s.get("Agent, hooks, scripts, statusline", [])):
         item = r.get("item", "")
-        what = first_sentence(r.get("what it does", ""))
-        on = ["cc", "win", "mac"]
-        if "agy" in (item + what).lower():
-            on.insert(1, "agy")
-        if "macos" in what.lower() and "windows" not in what.lower():
-            on.remove("win")
-        hooks.append({"name": item.split("/")[-1], "path": item, "what": what, "on": on})
+        name = item.split("/")[-1]
+        hooks.append({"name": name, "path": item, "what": first_sentence(r.get("what it does", "")),
+                      "on": list(HOOK_ON.get(name, ("cc", "agy", "win", "mac")))})
     plugins = []
     for line in s.get("Claude Code plugins", []):
         m = re.match(r"/plugin install (\S+?)@\S+\s*(?:#\s*(.*))?$", line.strip())
         if m:
-            plugins.append({"name": m.group(1), "what": first_sentence((m.group(2) or "")[:1].upper() + (m.group(2) or "")[1:]), "on": ["cc", "win", "mac"]})
+            w = m.group(2) or ""
+            plugins.append({"name": m.group(1), "what": first_sentence(w[:1].upper() + w[1:]), "on": ["cc", "agy", "win", "mac"]})
     mcp = [{"name": r["server"], "what": first_sentence(r.get("what", "")), "needs": first_sentence(r.get("needs", "-")),
             "on": ["cc", "agy", "win", "mac"]} for r in table(s.get("MCP servers", []))]
-    return {"commands": commands, "skills": skills, "hooks": hooks, "plugins": plugins, "mcp": mcp}
+    return {"commands": packed(commands), "skills": packed(skills), "hooks": hooks, "plugins": plugins, "mcp": mcp}
 
 
 if __name__ == "__main__":

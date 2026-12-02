@@ -41,7 +41,7 @@ Then say: `Read START-HERE.md and set me up.`
 | Group | What you get | Needs |
 |---|---|---|
 | Rules | Global working rules (`CLAUDE.md`). You keep or drop each section. | - |
-| Slash commands | `/catchup`, `/handoff`, `/gauntlet`, `/afk`, `/sp` and about 30 more | Some need `gh` or other CLIs |
+| Slash commands | `/catchup`, `/handoff`, `/gauntlet`, `/afk` and about 10 more | Some need `gh` or other CLIs |
 | Skills | Design, writing, PR review, browser automation and more | Some need a CLI |
 | Review gauntlet | Claude, GLM, DeepSeek and Gemini review your branch in parallel before a merge | An OpenRouter or apikey.fun key; Gemini is free with Google AI Pro/Ultra |
 | Status line | Model, folder, git, context bar, cost. In agy it also shows the plan quota. | Node |

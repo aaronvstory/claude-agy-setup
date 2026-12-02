@@ -45,7 +45,7 @@ required (`python3` or `python`).
 **agy reads all of this only at startup.** A window that is already open never sees new
 commands. Close it and open a new one.
 
-Commands over 24 KB (`browser`, `dualcheck*`, `triplecheck*`) are cut at 24 KB by agy. The sync
+Commands over 24 KB (`browser`) are cut at 24 KB by agy. The sync
 prints a note for each one.
 
 ## 4. Plugins

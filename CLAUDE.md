@@ -91,7 +91,7 @@ CLAUDE.md.
 
 ## Writing style (every reply, doc, commit message, UI string)
 
-- Plain, short, Simplified Technical English (`ste` skill): one idea per sentence, active voice,
+- Plain, short, Simplified Technical English (ASD-STE100): one idea per sentence, active voice,
   common words.
 - No AI tells (`unslop` skill): no em dashes, no inflated significance, no "not just X but Y", no
   padding in threes, no title-case headings, no decorative emoji. Say the concrete thing: a
@@ -119,7 +119,7 @@ Bug fixes go at the root cause, in the shared function all callers use.
 |---|---|---|
 | `glm` (and the gauntlet legs) | Before every merge, inside `/gauntlet`. Run in the background, read the output file. | Mandatory |
 | `brainstorming` | Before any creative or feature work. Plan before you build. | Mandatory |
-| `writing-clearly-and-concisely`, `ste`, `unslop` | Any prose a human reads. | Mandatory |
+| `writing-clearly-and-concisely`, `unslop` | Any prose a human reads. | Mandatory |
 | `claude-reflect` (plugin) | Captures corrections. When the session starts with pending learnings or the user corrected you, run `/reflect` yourself at the next work boundary and before context compacts. Do not wait for the user to type it. | Mandatory |
 | `vercel-react-best-practices` | Writing or reviewing React / Next.js. | Auto |
 | `impeccable` before the first UI file, `better-*` while building, `better-interface` after it renders | Any UI: apps, pages, dashboards, components. See "Design work" below. | Mandatory |

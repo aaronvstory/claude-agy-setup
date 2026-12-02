@@ -7,6 +7,7 @@ Publish (Git Bash; on Windows Claude Code keep the env -u):
 Rebuild and republish after every kit change that touches INVENTORY.md, README.md or START-HERE.md.
 """
 import html
+import re
 import subprocess
 import sys
 from datetime import date
@@ -31,42 +32,54 @@ def git(*args):
 
 def where(on):
     """A short tag only when an item is not on every platform."""
-    missing = [k for k in ALL if k not in on]
-    if not missing:
-        return ""
-    if missing == ["win"]:
-        return "Mac only"
-    if missing == ["mac"]:
-        return "Windows only"
-    if missing == ["agy"]:
+    on = set(on)
+    if "rule" in on:
+        return "agy: as a rule"
+    if on == {"cc"}:
         return "Claude Code only"
-    return " · ".join(LABEL[k] for k in on)
+    if on == {"agy"}:
+        return "agy only"
+    if on == {"win"} or on == {"cc", "win"}:
+        return "Windows only"
+    if "win" not in on:
+        return "Mac only"
+    if "mac" not in on:
+        return "Windows only"
+    return ""
 
 
-def row(name, what, tags=(), needs=""):
+def row(item, tags=(), needs=""):
+    name, what = item["name"], item["what"]
+    what = re.sub(r"^" + re.escape(name) + r"\s*-\s*", "", what)  # "/deep - Deep Dive Mode" -> "Deep Dive Mode"
     tag_html = "".join(f'<span class="tag">{e(t)}</span>' for t in tags if t)
-    needs_html = f'<span class="needs">Needs: {e(needs)}</span>' if needs and needs not in ("-", "—") else ""
-    return (f'<li class="row"><code class="name" title="{e(name)}">{e(name)}</code>'
-            f'<p class="what">{e(what)}{needs_html}</p><span class="tags">{tag_html}</span></li>')
+    extra = ""
+    if item.get("members"):
+        extra = f'<span class="needs">Includes: {e(", ".join(item["members"]))}</span>'
+    elif needs and needs not in ("-", "—"):
+        extra = f'<span class="needs">Needs: {e(needs)}</span>'
+    return (f'<li class="row"><div class="top"><code class="name" title="{e(name)}">{e(name)}</code>{tag_html}</div>'
+            f'<p class="what">{e(what)}{extra}</p></li>')
 
 
 def section(sid, title, rows, note=""):
     note_html = f'<p class="note">{e(note)}</p>' if note else ""
-    return (f'<section class="group" id="{sid}" aria-labelledby="{sid}-h"><h3 id="{sid}-h">{e(title)}'
-            f' <span class="count">{len(rows)}</span></h3>{note_html}<ul class="rows">{"".join(rows)}</ul></section>')
+    return (f'<details class="group" id="{sid}" open><summary><h3>{e(title)}</h3><span class="count">{len(rows)}</span></summary>'
+            f'{note_html}<ul class="rows">{"".join(rows)}</ul></details>')
 
 
 def build():
     d = inventory.load()
     commit, when = git("rev-parse", "--short", "HEAD") or "local", date.today().isoformat()
     groups = [
-        ("commands", "Slash commands", [row(c["name"], c["what"], [where(c["on"]), "optional" if c["group"] == "optional" else ""], c["needs"]) for c in d["commands"]],
-         "Mac twins (sp, triplecheck, dualcheck, analyze-codebase) install under the same name on a Mac."),
-        ("skills", "Skills", [row(s["name"], s["what"], [where(s["on"]), "install from source" if s["source"].startswith(("not in public", "install fresh")) else ""], s["needs"]) for s in d["skills"]],
-         "In agy, every skill is also a /name command."),
-        ("hooks", "Agent, hooks and scripts", [row(h["name"], h["what"], [where(h["on"])]) for h in d["hooks"]], ""),
-        ("plugins", "Claude Code plugins", [row(p["name"], p["what"], [where(p["on"])]) for p in d["plugins"]], ""),
-        ("mcp", "MCP servers", [row(m["name"], m["what"], [where(m["on"])], m["needs"]) for m in d["mcp"]], "Bring your own keys. The kit holds none."),
+        ("commands", "Slash commands", [row(c, [where(c["on"]), "optional" if c["group"] == "optional" else ""], c["needs"]) for c in d["commands"]],
+         "agy gets every command as a skill of the same name."),
+        ("skills", "Skills", [row(s, [where(s["on"]), "install from source" if s["source"].startswith(("not in public", "install fresh")) else ""], s["needs"]) for s in d["skills"]],
+         "Shared by Claude Code and agy."),
+        ("hooks", "Agent, hooks and scripts", [row(h, [where(h["on"])]) for h in d["hooks"]],
+         "agy has no tool hooks: where a hook guards something, agy follows the same rule from its synced rules."),
+        ("plugins", "Plugins", [row(p, [where(p["on"])]) for p in d["plugins"]],
+         "Claude Code installs them; agy imports them or installs them from their repo (AGY-SETUP.md)."),
+        ("mcp", "MCP servers", [row(m, [where(m["on"])], m["needs"]) for m in d["mcp"]], "Bring your own keys. The kit holds none."),
     ]
     jump = "".join(f'<a href="#{sid}">{e(t)} <span class="count">{len(r)}</span></a>' for sid, t, r, _ in groups)
     body = "".join(section(*g) for g in groups)
