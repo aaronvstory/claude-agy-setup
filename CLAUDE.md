@@ -97,6 +97,16 @@ CLAUDE.md.
   padding in threes, no title-case headings, no decorative emoji. Say the concrete thing: a
   mechanism or a number, not a feeling.
 
+## Find the existing solution before writing custom code
+
+Before you write a script, hook, converter or integration, look for one that exists:
+1. The tool's own docs: README, INSTALL.md and docs/ in the installed package or plugin folder.
+2. GitHub: `gh search repos`, `gh search code`, the project's issues.
+3. Web search (exa).
+
+Use the official install or the documented method when one exists. Write custom code only when nothing
+fits, and say what you checked. When the choice is not obvious, show the user the options first.
+
 ## Minimal code (`ponytail` plugin)
 
 Stop at the first rung that holds: does it need to exist? Already in the codebase? Stdlib? Native

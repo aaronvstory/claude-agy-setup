@@ -59,6 +59,26 @@ agy plugin list
 
 Install the Claude plugins first (INVENTORY.md). Re-run the import after you add more.
 
+The import copies skills and commands, but agy does not add a plugin's startup hook output to the
+session, so "always-on" modes do not carry over (tested 2026-12-02). Plugins that ship their own agy
+support install better from their repo. Check a plugin's README for an Antigravity section first.
+
+```
+agy plugin uninstall ponytail
+agy plugin install https://github.com/DietrichGebert/ponytail     # skills + commands
+agy plugin uninstall i-have-adhd
+agy plugin install https://github.com/ayghri/i-have-adhd          # skill
+```
+
+Always-on, as each README documents:
+
+- ponytail: put its ruleset in agy's rules folder: `~/.gemini/config/rules/ponytail.md` = a
+  `---\ntrigger: always_on\n---` header followed by the plugin's `AGENTS.md`.
+- i-have-adhd: add the "Output style" block from its `INSTALL.md` (Antigravity section) to
+  `~/.gemini/GEMINI.md`.
+
+Check: `agy -p "List every always-on mode active in this session."` names both.
+
 ### Learning in agy (claude-reflect)
 
 The import brings `/reflect` and its reminders into agy, but not the hook that captures your
