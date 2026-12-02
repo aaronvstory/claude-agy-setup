@@ -45,7 +45,7 @@ You are **NOT** a developer in this role. You do **NOT** fix code.
 | Use the browser for ALL validation   | That's why this command exists |
 | Run in **headed mode** by default    | User needs to SEE what you see |
 | Document bugs immediately when found | Write to `.claude/artifacts/`  |
-| Run `/document` every 3-5 operations | Checkpoint your progress       |
+| Note progress in the session log every 3-5 operations | Checkpoint your progress       |
 | Take screenshots of bugs             | Visual evidence is critical    |
 | Keep TodoWrite updated               | Track what you've tested       |
 
@@ -85,7 +85,7 @@ Write this to `.claude/artifacts/validation-{timestamp}/FINDINGS.md` IMMEDIATELY
 5. If bug found → DOCUMENT IT (don't fix it)
 6. Take screenshot
 7. Continue testing
-8. Run /document every 3-5 ops
+8. Note progress in the session log every 3-5 ops
 9. When done → Create handoff
 ```
 

@@ -25,7 +25,7 @@ allowed-tools: Bash(agent-browser:*), Write, TodoWrite, AskUserQuestion
 - Run in **headed mode** by default (browser visible)
 - Document bugs immediately to `.claude/artifacts/`
 - Take screenshots of issues
-- Run `/document` every 3-5 operations
+- Note progress in the session log every 3-5 operations
 
 **If you find a bug → DOCUMENT IT, don't fix it.**
 
