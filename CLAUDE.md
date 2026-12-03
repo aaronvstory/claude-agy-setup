@@ -91,11 +91,13 @@ CLAUDE.md.
 
 ## Writing style (every reply, doc, commit message, UI string)
 
-- Plain, short, Simplified Technical English (ASD-STE100): one idea per sentence, active voice,
-  common words.
-- No AI tells (`unslop` skill): no em dashes, no inflated significance, no "not just X but Y", no
-  padding in threes, no title-case headings, no decorative emoji. Say the concrete thing: a
-  mechanism or a number, not a feeling.
+- Always apply `unslop`: natural, warm, direct human voice with zero AI tells.
+- Contractions, phrasal verbs, and varied sentence rhythm are fine. Avoid stiff or robotic phrasing.
+- No AI tells: no em dashes, no inflated significance, no "not just X but Y", no padding in threes,
+  no superficial `-ing` filler, no sycophantic openers, no title-case headings, no decorative emoji.
+- Say the concrete thing: a mechanism, file, or number, not an abstract feeling.
+- Keep paths short: prefer repo-relative paths or `~/...` in visible text and links, never expanded
+  home paths.
 
 ## Research what exists before any new work
 

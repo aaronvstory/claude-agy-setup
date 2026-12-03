@@ -75,7 +75,9 @@ Always-on, as each README documents:
 - ponytail: put its ruleset in agy's rules folder: `~/.gemini/config/rules/ponytail.md` = a
   `---\ntrigger: always_on\n---` header followed by the plugin's `AGENTS.md`.
 - i-have-adhd: add the "Output style" block from its `INSTALL.md` (Antigravity section) to
-  `~/.gemini/GEMINI.md`.
+  `~/.gemini/GEMINI.md`. Keep it aligned with `~/.claude/CLAUDE.md` (for example, allow short recaps
+  if your `CLAUDE.md` keeps them) and do not duplicate full rules that `sync-agy.py` already copies
+  into `~/.gemini/config/rules/`.
 
 Check: `agy -p "List every always-on mode active in this session."` names both.
 
