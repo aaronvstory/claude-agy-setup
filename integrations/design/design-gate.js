@@ -7,7 +7,7 @@
 // One script, two hook events (see settings.example.json):
 // - UserPromptSubmit: a prompt about UI or design work gets the design workflow as context (once per session).
 // - PreToolUse (Write|Edit|MultiEdit): the first writes to a UI file are denied until a design skill is
-//   loaded in the session. At most MAX_DENIALS denials per session, so a logic-only edit is never stuck.
+//   loaded in the session: impeccable AND a better-* skill. At most MAX_DENIALS denials per session, so a logic-only edit is never stuck.
 // Off switch: DESIGN_GATE=off. Install: START-HERE.md step 6.
 const fs = require('fs');
 const os = require('os');
@@ -74,12 +74,18 @@ function writeState(sessionId, s) {
   try { fs.writeFileSync(stateFile(sessionId), JSON.stringify(s)); } catch (_) { /* never block on state */ }
 }
 
-// A design skill counts as loaded when the transcript shows a Skill call or a typed /command for it.
-function designSkillLoaded(transcriptPath) {
+// A skill counts as loaded when the transcript shows a Skill call or a typed /command for it.
+// UI writes need BOTH impeccable (direction) and at least one better-* skill (owner, 2026-12-03: the better
+// design skills "should be enforced for design work also"). Returns the missing names; [] = good to go.
+function missingDesignSkills(transcriptPath) {
   let text = '';
-  try { text = fs.readFileSync(transcriptPath, 'utf8'); } catch (_) { return false; }
-  const names = DESIGN_SKILL_NAMES.join('|');
-  return new RegExp(`"skill"\\s*:\\s*"(?:[\\w-]+:)?(${names})"|<command-name>/?(?:[\\w-]+:)?(${names})<`).test(text);
+  try { text = fs.readFileSync(transcriptPath, 'utf8'); } catch (_) { /* no transcript: everything missing */ }
+  const loaded = (pat) => new RegExp(`"skill"\\s*:\\s*"(?:[\\w-]+:)?(${pat})"|<command-name>/?(?:[\\w-]+:)?(${pat})<`).test(text);
+  const missing = [];
+  if (installed('impeccable') && !loaded('impeccable')) missing.push('impeccable');
+  const better = DESIGN_SKILL_NAMES.filter((n) => n.startsWith('better-') && installed(n));
+  if (better.length && !loaded(better.join('|'))) missing.push('a better-* skill (better-layout, better-typography, ...)');
+  return missing;
 }
 
 function onPrompt(input) {
@@ -98,7 +104,8 @@ function onWrite(input) {
   if (!UI_FILE.test(file) || NOT_UI.test(file)) return null;
   const st = readState(input.session_id);
   if (st.ok || (st.denials || 0) >= MAX_DENIALS) return null;
-  if (designSkillLoaded(input.transcript_path)) { writeState(input.session_id, { ...st, ok: true }); return null; }
+  const missing = missingDesignSkills(input.transcript_path);
+  if (!missing.length) { writeState(input.session_id, { ...st, ok: true }); return null; }
   const text = workflowText();
   if (!text) return null; // no design skills on this machine: nothing to enforce
   writeState(input.session_id, { ...st, denials: (st.denials || 0) + 1 });
@@ -106,7 +113,7 @@ function onWrite(input) {
     hookSpecificOutput: {
       hookEventName: 'PreToolUse',
       permissionDecision: 'deny',
-      permissionDecisionReason: `[Design gate] ${path.basename(file)} is a UI file and no design skill is loaded in this session.\n${text}\nLoad the direction skills now, apply them, then retry this write. A pure logic edit with no visual change: retry as is.`,
+      permissionDecisionReason: `[Design gate] ${path.basename(file)} is a UI file and this session has not loaded: ${missing.join(' and ')}.\n${text}\nLoad the direction skills now, apply them, then retry this write. A pure logic edit with no visual change: retry as is.`,
     },
   };
 }
@@ -129,4 +136,4 @@ if (require.main === module) {
   });
 }
 
-module.exports = { handle, DESIGN_PROMPT, UI_FILE, NOT_UI, designSkillLoaded };
+module.exports = { handle, DESIGN_PROMPT, UI_FILE, NOT_UI, missingDesignSkills };

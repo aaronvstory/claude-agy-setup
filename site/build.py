@@ -73,7 +73,7 @@ def build():
     groups = [
         ("commands", "Slash commands", [row(c, [where(c["on"]), "optional" if c["group"] == "optional" else ""], c["needs"]) for c in d["commands"]],
          "agy gets every command as a skill of the same name."),
-        ("skills", "Skills", [row(s, [where(s["on"]), "install from source" if s["source"].startswith(("not in public", "install fresh")) else ""], s["needs"]) for s in d["skills"]],
+        ("skills", "Skills", [row(s, ["required for UI" if s.get("core") else "", where(s["on"]), "install from source" if s["source"].startswith(("not in public", "install fresh")) else ""], s["needs"]) for s in d["skills"]],
          "Shared by Claude Code and agy."),
         ("hooks", "Agent, hooks and scripts", [row(h, [where(h["on"])]) for h in d["hooks"]],
          "agy has no tool hooks: where a hook guards something, agy follows the same rule from its synced rules."),

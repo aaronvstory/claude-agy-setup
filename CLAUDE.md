@@ -137,7 +137,7 @@ build and review.
    Render the UI and look at a screenshot.
 3. Run `better-interface`, fix what it finds, and check the screenshot again.
 
-In Claude Code, `integrations/design/design-gate.js` enforces step 1. agy has no such hook, so it
+In Claude Code, `integrations/design/design-gate.js` enforces steps 1 and 2: UI file writes wait until `impeccable` and a `better-*` skill are loaded. agy has no such hook, so it
 follows this rule from its synced rules.
 
 ## Never publish PII

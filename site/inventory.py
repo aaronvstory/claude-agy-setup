@@ -56,10 +56,12 @@ def platforms(text, default=("cc", "agy", "win", "mac")):
 
 
 PACKS = {  # skills or commands that ship together are one entry on the page
-    "Interface design pack": ({"better-accessibility", "better-colors", "better-interface", "better-layout", "better-typography",
-                               "better-ui", "better-writing", "break", "explain-interface", "interface-review", "state-machine",
-                               "teardown", "variant"},
-                              "Layout, type, colour, UI polish, copy and accessibility skills, plus a ranked interface review. One author."),
+    "better-* design skills": ({"better-accessibility", "better-colors", "better-interface", "better-layout", "better-typography",
+                                "better-ui", "better-writing"},
+                               "Required for UI work, after impeccable. Build with layout, type, colour, UI, copy and accessibility; "
+                               "review with better-interface. design-gate.js blocks UI file writes until impeccable and a better-* skill are loaded."),
+    "Interface extras": ({"break", "explain-interface", "interface-review", "state-machine", "teardown", "variant"},
+                         "Stress-test, explain, review, map states, illustrate and vary an interface. Same author as better-*."),
     "Supacode": ({"supacode-cli", "supacode-deeplinks"}, "Control the Supacode app from the terminal and with supacode:// links."),
     "/superpowers-*": ({"/superpowers-brainstorm", "/superpowers-write-plan", "/superpowers-execute-plan"},
                        "Brainstorm, write a plan, then execute it in reviewed batches."),
@@ -117,7 +119,11 @@ def load():
             plugins.append({"name": m.group(1), "what": first_sentence(w[:1].upper() + w[1:]), "on": ["cc", "agy", "win", "mac"]})
     mcp = [{"name": r["server"], "what": first_sentence(r.get("what", "")), "needs": first_sentence(r.get("needs", "-")),
             "on": ["cc", "agy", "win", "mac"]} for r in table(s.get("MCP servers", []))]
-    return {"commands": packed(commands), "skills": packed(skills), "hooks": hooks, "plugins": plugins, "mcp": mcp}
+    skills = packed(skills)
+    for sk in skills:  # the required design pair goes first and is tagged on the page
+        sk["core"] = sk["name"] == "impeccable" or sk["name"].startswith("better-* design skills")
+    skills.sort(key=lambda sk: (not sk["core"], sk["name"] != "impeccable"))
+    return {"commands": packed(commands), "skills": skills, "hooks": hooks, "plugins": plugins, "mcp": mcp}
 
 
 if __name__ == "__main__":
