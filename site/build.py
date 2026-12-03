@@ -54,7 +54,8 @@ def row(item, tags=(), needs=""):
     tag_html = "".join(f'<span class="tag">{e(t)}</span>' for t in tags if t)
     extra = ""
     if item.get("members"):
-        extra = f'<span class="needs">Includes: {e(", ".join(item["members"]))}</span>'
+        names = ", ".join(f'<span style="white-space:nowrap">{e(m)}</span>' for m in item["members"])  # no break inside a name
+        extra = f'<span class="needs">Includes: {names}</span>'
     elif needs and needs not in ("-", "—"):
         extra = f'<span class="needs">Needs: {e(needs)}</span>'
     return (f'<li class="row"><div class="top"><code class="name" title="{e(name)}">{e(name)}</code>{tag_html}</div>'
