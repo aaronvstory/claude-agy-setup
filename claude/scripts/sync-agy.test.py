@@ -19,6 +19,13 @@ with tempfile.TemporaryDirectory() as H:
         "---\nname: blocky\ndescription: >-2\n  Folded line one. Second sentence.\nlicense: x\n---\nbody\n")
     open(f"{H}/.claude/skills/bommy/SKILL.md", "w", encoding="utf-8-sig").write(
         "---\nname: bommy\ndescription: Has a BOM.\n---\nbody\n")
+    os.makedirs(f"{H}/.claude/rules")
+    open(f"{H}/.claude/rules/shared.md", "w").write("## Shared\nkeep in sync\n")
+    open(f"{H}/.claude/rules/scoped.md", "w", encoding="utf-8-sig", newline="\r\n").write(
+        "---\npaths:\n  - src/**\n---\n## Scoped\nrule body\n")
+    os.makedirs(f"{H}/.gemini/config/plugins/claude-reflect/skills/claude-reflect-cmd-reflect")
+    open(f"{H}/.gemini/config/plugins/claude-reflect/skills/claude-reflect-cmd-reflect/SKILL.md", "w").write(
+        "---\nname: reflect\ndescription: Bank learnings from queues.\n---\nbody\n")
     prof = f"{H}/.t3/userdata/providers/antigravity/abc123"
     os.makedirs(f"{prof}/antigravity-acp")
     env = dict(os.environ, HOME=H, USERPROFILE=H)
@@ -32,6 +39,10 @@ with tempfile.TemporaryDirectory() as H:
     assert "- `blocky`: Folded line one." in idx, idx  # block value, stops at the next key
     assert "- `bommy`: Has a BOM." in idx, idx         # BOM-prefixed SKILL.md
     assert "- `plain`: Use for charts, e.g. a dashboard.\n" in idx, idx  # continuation, no cut at e.g.
+    assert "claude-reflect-cmd-reflect" in idx, idx    # plugin skill indexed
+    assert os.path.isfile(f"{prof}/config/rules/00-claude-rule-shared.md")  # modular rule synced
+    scoped = open(f"{prof}/config/rules/00-claude-rule-scoped.md", encoding="utf-8").read()
+    assert scoped.startswith("---\ntrigger: always_on\n---\n## Scoped"), scoped  # BOM+CRLF+paths normalized
 
     open(f"{prof}/config/rules/mine.md", "w").write("a rule the user added")
     run("--remove")
