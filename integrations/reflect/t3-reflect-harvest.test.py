@@ -50,6 +50,7 @@ with tempfile.TemporaryDirectory() as tmp:
     conn.execute("INSERT INTO projection_projects VALUES ('p1', ?)", (str(ws),))
     conn.execute("INSERT INTO orchestration_v2_projection_threads VALUES ('t1', 'p1', 'antigravity', NULL)")
     conn.execute("INSERT INTO orchestration_v2_projection_threads VALUES ('t2', 'p1', 'claudeAgent', '2026-12-01T00:00:00Z')")
+    conn.execute("INSERT INTO orchestration_v2_projection_threads VALUES ('t3', 'p1', 'claudeAgent', NULL)")
 
     msgs = [
         ("m1", "t1", "user", "2026-12-05T01:00:00.000Z", json.dumps({
@@ -70,6 +71,9 @@ with tempfile.TemporaryDirectory() as tmp:
         ("m6", "t2", "user", "2026-12-05T01:05:00.000Z", json.dumps({
             "createdBy": "user", "text": "never touch deleted thread"
         })),
+        ("m7", "t3", "user", "2026-12-05T01:06:00.000Z", json.dumps({
+            "createdBy": "user", "text": "never double queue claudeAgent prompts"
+        })),
     ]
     conn.executemany("INSERT INTO orchestration_v2_projection_messages VALUES (?, ?, ?, ?, ?)", msgs)
     conn.commit()
@@ -77,6 +81,12 @@ with tempfile.TemporaryDirectory() as tmp:
 
     rows = harvester.fetch_user_prompts(db, "2026-12-05T00:00:00.000Z")
     assert [r["id"] for r in rows] == ["m1"], rows
+    rows_all = harvester.fetch_user_prompts(db, "2026-12-05T00:00:00.000Z", include_claude=True)
+    assert [r["id"] for r in rows_all] == ["m1", "m7"], rows_all
+
+    # Missing capture script must not write/advance state.
+    res_missing = harvester.harvest(db, state, since_hours=24, backfill=True, dry_run=False, cap_script="")
+    assert res_missing.get("reason") == "no_capture_script" and not state.exists(), res_missing
 
     res = harvester.harvest(db, state, since_hours=24, backfill=True, dry_run=True, cap_script="")
     assert res["scanned"] == 1 and res["matched"] == 1 and res["queued"] == 1, res

@@ -113,7 +113,7 @@ def save_state(path, last_ts, seen):
     tmp.replace(path)
 
 
-def fetch_user_prompts(db_path, since_ts):
+def fetch_user_prompts(db_path, since_ts, include_claude=False):
     uri = db_path.resolve().as_uri() + "?mode=ro"
     conn = sqlite3.connect(uri, uri=True, timeout=5)
     try:
@@ -133,6 +133,8 @@ def fetch_user_prompts(db_path, since_ts):
         conn.close()
     out = []
     for msg_id, created_at, provider, workspace, payload_json in rows:
+        if not include_claude and provider == "claudeAgent":
+            continue  # Claude Code UserPromptSubmit hooks already run inside T3 Code
         try:
             d = json.loads(payload_json or "{}")
         except ValueError:
@@ -154,33 +156,36 @@ def fetch_user_prompts(db_path, since_ts):
     return out
 
 
-def harvest(db_path, state_path, since_hours=168, backfill=False, dry_run=False, cap_script=None):
+def harvest(db_path, state_path, since_hours=168, backfill=False, dry_run=False, cap_script=None, include_claude=False):
     if not db_path.is_file():
         return {"scanned": 0, "matched": 0, "queued": 0, "reason": "no_db"}
+    cap = cap_script if cap_script is not None else capture_script()
+    if not dry_run and not cap:
+        return {"scanned": 0, "matched": 0, "queued": 0, "reason": "no_capture_script"}
+
     since_ts, seen_list = load_state(state_path, since_hours, backfill)
     seen = set(seen_list)
-    rows = fetch_user_prompts(db_path, since_ts)
+    rows = fetch_user_prompts(db_path, since_ts, include_claude=include_claude)
 
     boost = load_boost_module()
-    cap = cap_script if cap_script is not None else capture_script()
     ru = load_reflect_utils(cap)
     boost_path = Path(__file__).with_name("reflect_boost.py")
 
     ws_cache = {}
     queue_cache = {}
-    scanned = matched = queued = 0
+    scanned = matched = queued = failed = 0
     newest_ts = since_ts
+    advance_ts = True  # stop advancing watermark past the first transient subprocess failure
 
     for row in rows:
         if row["id"] in seen:
             continue
-        seen.add(row["id"])
-        seen_list.append(row["id"])
-        if row["created_at"] > newest_ts:
-            newest_ts = row["created_at"]
-
         text = row["text"]
         if boost and boost.is_noise(text):
+            seen.add(row["id"])
+            seen_list.append(row["id"])
+            if advance_ts and row["created_at"] > newest_ts:
+                newest_ts = row["created_at"]
             continue
         scanned += 1
 
@@ -191,6 +196,10 @@ def harvest(db_path, state_path, since_hours=168, backfill=False, dry_run=False,
         elif boost and boost.detect(text):
             is_hit = True
         if not is_hit:
+            seen.add(row["id"])
+            seen_list.append(row["id"])
+            if advance_ts and row["created_at"] > newest_ts:
+                newest_ts = row["created_at"]
             continue
         matched += 1
 
@@ -204,6 +213,10 @@ def harvest(db_path, state_path, since_hours=168, backfill=False, dry_run=False,
                 queue_cache[ws] = existing_messages(ru, ws)
             norm = text.strip().lower()
             if norm in queue_cache[ws]:
+                seen.add(row["id"])
+                seen_list.append(row["id"])
+                if advance_ts and row["created_at"] > newest_ts:
+                    newest_ts = row["created_at"]
                 continue
             queue_cache[ws].add(norm)
 
@@ -212,19 +225,39 @@ def harvest(db_path, state_path, since_hours=168, backfill=False, dry_run=False,
             print(f"[dry-run] ({row['provider']}) {Path(ws).name}: {text[:80]!r}")
             continue
 
-        if cap and Path(ws).is_dir():
-            payload = json.dumps({"prompt": text, "cwd": ws, "hook_event_name": "UserPromptSubmit"})
-            scripts = [cap] + ([boost_path] if boost_path.is_file() else [])
-            for s in scripts:
-                subprocess.run(
+        if not Path(ws).is_dir():
+            failed += 1
+            advance_ts = False
+            continue
+
+        payload = json.dumps({"prompt": text, "cwd": ws, "hook_event_name": "UserPromptSubmit"})
+        scripts = [cap] + ([boost_path] if boost_path.is_file() else [])
+        ok = True
+        for s in scripts:
+            try:
+                r = subprocess.run(
                     [sys.executable, str(s)],
                     input=payload, text=True, cwd=ws, capture_output=True, timeout=20,
                 )
+                if r.returncode != 0:
+                    ok = False
+                    break
+            except (OSError, subprocess.SubprocessError):
+                ok = False
+                break
+        if ok:
             queued += 1
+            seen.add(row["id"])
+            seen_list.append(row["id"])
+            if advance_ts and row["created_at"] > newest_ts:
+                newest_ts = row["created_at"]
+        else:
+            failed += 1
+            advance_ts = False
 
     if not dry_run and rows:
         save_state(state_path, newest_ts, seen_list)
-    return {"scanned": scanned, "matched": matched, "queued": queued}
+    return {"scanned": scanned, "matched": matched, "queued": queued, "failed": failed}
 
 
 def main():
@@ -233,9 +266,10 @@ def main():
     ap.add_argument("--state", type=Path, default=DEFAULT_STATE)
     ap.add_argument("--since-hours", type=int, default=168)
     ap.add_argument("--backfill", action="store_true")
+    ap.add_argument("--include-claude", action="store_true", help="Also scan claudeAgent threads (hooks normally cover them).")
     ap.add_argument("--dry-run", action="store_true")
     args = ap.parse_args()
-    res = harvest(args.db, args.state, args.since_hours, args.backfill, args.dry_run)
+    res = harvest(args.db, args.state, args.since_hours, args.backfill, args.dry_run, include_claude=args.include_claude)
     print(f"t3-reflect-harvest: scanned {res['scanned']} prompts, matched {res['matched']}, queued {res['queued']}")
 
 

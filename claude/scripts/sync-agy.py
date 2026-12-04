@@ -125,11 +125,17 @@ def main():
         for f in sorted(os.listdir(mod_rules_dir)):
             if not f.endswith(".md"):
                 continue
-            src_body = open(os.path.join(mod_rules_dir, f), encoding="utf-8", errors="replace").read()
-            if not src_body.startswith("---\n"):
-                src_body = "---\ntrigger: always_on\n---\n" + src_body
+            raw = open(os.path.join(mod_rules_dir, f), encoding="utf-8-sig", errors="replace").read()
+            raw = raw.replace("\r\n", "\n")
+            meta, body = frontmatter(raw)
+            if "trigger" in meta:
+                out_body = raw
+            else:
+                out_body = "---\ntrigger: always_on\n---\n" + body.lstrip("\n")
+            size = len(out_body.encode())
+            assert size <= LIMIT, f"modular rule {f} is {size} bytes, over {LIMIT}"
             dst_name = f"00-claude-rule-{f}"
-            DRY or open(os.path.join(RULES, dst_name), "w", encoding="utf-8", newline="\n").write(src_body)
+            DRY or open(os.path.join(RULES, dst_name), "w", encoding="utf-8", newline="\n").write(out_body)
             mod_count += 1
     say(f"rules: {len(rules)} chunks + {mod_count} modular rules in {RULES} (largest {max(len(b.encode()) for _, b in rules)} bytes)")
 
