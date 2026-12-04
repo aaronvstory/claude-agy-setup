@@ -14,6 +14,12 @@ Tested with agy 1.5.20-1.5.21 on macOS and Windows 11, December 2026.
 - **Stay on the sign-in.** Open `~/.gemini/antigravity-cli/settings.json`. If it has
   `"modelProvider": "gemini"`, remove that line: it switches agy to API-key mode, which bills
   credits. A window started in API-key mode keeps it until you close the window.
+- **Out of plan quota for a few days?** agy can run on a Gemini API key meanwhile. It bills per
+  use. Add `"modelProvider": "gemini"` to that settings.json and set `GEMINI_API_KEY` as a user
+  environment variable, then open a new terminal. `agydsp` keeps the key only while
+  `modelProvider` is set. To go back, remove both; the Google sign-in stays in the keyring
+  the whole time. In T3 Code use Settings > Providers > Antigravity > Sign-in method instead:
+  T3 strips `GEMINI_API_KEY` from the agy it starts.
 - Windows: agy keeps the login in Credential Manager, so it works in the desktop session but
   asks to log in again over SSH.
 

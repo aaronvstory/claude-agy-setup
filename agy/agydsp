@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # agydsp: agy with permission prompts skipped, on the Google sign-in. macOS, Linux, and Git Bash on Windows.
-# GEMINI_API_KEY is unset on purpose: an agy started with a Gemini API key bills prepaid credits
+# GEMINI_API_KEY is unset on purpose (unless API-key mode is on, below): an agy started with a Gemini API key bills prepaid credits
 # instead of the Google plan, and keeps doing so until that window is closed.
 # First it syncs Claude's CLAUDE.md, skills and slash commands into agy (0.1 s). agy reads them only at startup.
 PY="$(command -v python3 || command -v python)"
@@ -8,4 +8,12 @@ PY="$(command -v python3 || command -v python)"
 AGY="$(command -v agy || command -v agy.exe)"
 [ -n "$AGY" ] || for c in "$HOME/.local/bin/agy" "$LOCALAPPDATA/agy/bin/agy.exe"; do [ -x "$c" ] && AGY="$c" && break; done
 [ -n "$AGY" ] || { echo "agydsp: agy not found. Install it from antigravity.google/cli" >&2; exit 1; }
+# API-key mode ("modelProvider": "gemini" in settings.json, see AGY-SETUP.md): keep the key, and pick it up
+# from launchctl (macOS) or the user environment (Windows) when this shell predates the switch.
+if grep -q '"modelProvider"' "$HOME/.gemini/antigravity-cli/settings.json" 2>/dev/null; then
+  [ -n "$GEMINI_API_KEY" ] || GEMINI_API_KEY="$(launchctl getenv GEMINI_API_KEY 2>/dev/null)"
+  [ -n "$GEMINI_API_KEY" ] || GEMINI_API_KEY="$(MSYS2_ARG_CONV_EXCL='*' reg.exe query 'HKCU\Environment' /v GEMINI_API_KEY 2>/dev/null | awk '/GEMINI_API_KEY/{print $3}')"
+  export GEMINI_API_KEY
+  exec "$AGY" --dangerously-skip-permissions "$@"
+fi
 exec env -u GEMINI_API_KEY "$AGY" --dangerously-skip-permissions "$@"
