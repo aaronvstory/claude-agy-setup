@@ -119,6 +119,14 @@ that keeps its own login, hooks and MCP servers, on purpose. Checked 2026-12-02 
 1. Settings → Providers → Antigravity: set **Binary path** to `agy`.
 2. Run `sync-agy.py`. It copies your agy rules into each T3 Code profile and points the profile's
    `config/skills.json` at `~/.gemini/skills`. Run it again after you add an instance.
+   - T3 Code gives agy its own MCP server with about 90 tools, loaded up front. They share agy's
+     skill budget, so agy drops most skill descriptions in T3 (measured 2026-12-05: 44 of 68
+     dropped, `impeccable` and every `better-*` among them). Plain agy is not affected.
+   - So `sync-agy.py` also writes `t3-skill-index.md` into each profile: an always-on rule with
+     every skill's path and one line on when to use it. Rules have their own budget, so it gets
+     through, and agy reads the skill file itself when a task matches.
+   - Plugins and hooks stay out of the T3 profile on purpose: T3 turns off its title generation for
+     profiles with hooks or MCP. ponytail and the ADHD style still arrive as rules.
 3. Login without a browser: write your existing agy login JSON (OS keyring item `gemini` /
    `antigravity`; on macOS strip the `go-keyring-base64:` prefix and decode) to
    `<profile>/antigravity-acp/antigravity-oauth-token`. agy does not read `acp_token.json`.
