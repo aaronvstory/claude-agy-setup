@@ -70,6 +70,7 @@ PACKS = {  # skills or commands that ship together are one entry on the page
 HOOK_ON = {
     "block-slow-full-suite.sh": ("cc", "rule"), "cli-autoupdate.sh": ("cc",), "pre-bash-msys-path.js": ("cc", "win"),
     "contextListFolders.ps1": ("win",), "pre-skill-shell-guard.js": ("cc",), "agy-reflect-capture.py": ("agy",),
+    "t3-reflect-harvest.py": ("cc", "agy", "win", "mac"),
     "herenow-pii-guard.js": ("cc", "rule"), "design-gate.js": ("cc", "rule"), "permission-autoyes.js": ("cc",),
     "install.ps1": ("win",),
 }

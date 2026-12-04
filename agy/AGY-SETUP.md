@@ -92,10 +92,10 @@ Check: `agy -p "List every always-on mode active in this session."` names both.
 The import brings `/reflect` and its reminders into agy, but not the hook that captures your
 corrections: agy hooks get no prompt text. `integrations/reflect/` closes that gap.
 
-1. Copy `integrations/reflect/agy-reflect-capture.py` and `reflect_boost.py` to `~/.claude/scripts/`.
+1. Copy `integrations/reflect/agy-reflect-capture.py`, `reflect_boost.py`, and `t3-reflect-harvest.py` to `~/.claude/scripts/`.
 2. Copy `hooks.windows.json` or `hooks.macos.json` to `~/.gemini/config/hooks.json` (merge it if
    that file exists).
-3. Open a new agy window.
+3. Open a new agy window. For T3 Code (where `agy` runs without hooks), run `python3 ~/.claude/scripts/t3-reflect-harvest.py` on a schedule (for example a T3 Code scheduled task every 6 hours) to harvest human prompts (`createdBy == "user"`) across Neon, Claude Code, and Oh My Pi straight from `~/.t3/userdata/statev2.sqlite` into the same per-project queues.
 
 Before each model call the hook reads the prompts agy logged in
 `~/.gemini/antigravity-cli/history.jsonl` since its last run. It gives each one to claude-reflect's

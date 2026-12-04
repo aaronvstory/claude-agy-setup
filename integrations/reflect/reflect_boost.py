@@ -46,7 +46,7 @@ def detect(text):
         return ""
     low = t.lower()
     hits = [name for name, rx in STRONG if re.search(rx, low)]
-    if not t.rstrip().endswith("?"):
+    if not t.rstrip().endswith("?") and len(t.split()) >= 4:
         hits += [name for name, rx in WEAK if re.search(rx, low)]
     return ",".join(hits)
 
