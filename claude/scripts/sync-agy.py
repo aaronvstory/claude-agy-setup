@@ -110,6 +110,7 @@ def frontmatter(text):
 def main():
     clean()
     if REMOVE:
+        t3_profiles()  # removes only its own copies when REMOVE is set
         return
     os.makedirs(RULES, exist_ok=True)
     os.makedirs(SKILLS, exist_ok=True)
@@ -199,7 +200,12 @@ def t3_profiles():
             p = os.path.join(dst_rules, f)
             if os.path.isfile(p):
                 DRY or os.remove(p)
-        names = sorted(f for f in os.listdir(RULES) if f.endswith(".md")) if os.path.isdir(RULES) else []
+        if REMOVE:
+            if os.path.isfile(manifest):
+                DRY or os.remove(manifest)
+            say(f"T3 Code agy profile {pid[:8]}: removed {len(owned)} copied rules")
+            continue
+        names =sorted(f for f in os.listdir(RULES) if f.endswith(".md")) if os.path.isdir(RULES) else []
         for f in names:
             DRY or shutil.copyfile(os.path.join(RULES, f), os.path.join(dst_rules, f))
         index = skill_index()
@@ -219,7 +225,7 @@ INDEX = "t3-skill-index.md"
 
 def skill_description(path):
     """The description from a SKILL.md, including YAML block values (description: >)."""
-    text = open(path, encoding="utf-8", errors="replace").read()
+    text = open(path, encoding="utf-8-sig", errors="replace").read()
     m = re.match(r"---\n(.*?)\n---", text, re.S)
     if not m:
         return ""
@@ -229,14 +235,16 @@ def skill_description(path):
         if not d:
             continue
         val = d.group(1).strip()
-        if val in ("", ">", "|", ">-", "|-"):
-            # a block value: indented lines up to the next top-level key
-            block = []
-            for l in lines[i + 1:]:
-                if l and not l.startswith((" ", "\t")):
-                    break
-                block.append(l.strip())
+        # indented lines up to the next top-level key: a block value, or a plain value's continuation
+        block = []
+        for l in lines[i + 1:]:
+            if l and not l.startswith((" ", "\t")):
+                break
+            block.append(l.strip())
+        if val == "" or re.fullmatch(r"[>|][-+0-9]*(\s+#.*)?", val):
             val = " ".join(block)
+        else:
+            val = " ".join([val] + block)
         return val.strip().strip('"').strip("'")
     return ""
 
@@ -256,7 +264,7 @@ def skill_index():
         if not os.path.isfile(f):
             continue
         desc = re.sub(r"\s+", " ", skill_description(f))
-        cut = re.split(r"(?<=[.!?])\s", desc, maxsplit=1)[0]
+        cut = re.split(r"(?<=[.!?])\s+(?=[A-Z])", desc, maxsplit=1)[0]  # not at "e.g. a"
         if len(cut) > 120:
             cut = cut[:117].rsplit(" ", 1)[0] + "..."
         rows.append(f"- `{d}`: {cut}")
