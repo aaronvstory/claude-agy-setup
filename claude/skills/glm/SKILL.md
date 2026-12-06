@@ -1,6 +1,6 @@
 ---
 name: glm
-description: Run Zhipu GLM-5.3-Flash via OpenRouter (fast-provider pool; -b apikeyfun for the old gateway) for a model-diverse, read-only code review or analysis.
+description: Run Zhipu GLM-5.4 via OpenRouter (fast-provider pool) or apikey.fun (`-b apikeyfun`, $0.60/$2.10 credit) for a model-diverse, read-only code review or analysis.
 allowed-tools:
   - Bash
   - BashOutput
@@ -9,7 +9,7 @@ allowed-tools:
   - Grep
 ---
 
-# GLM review (Zhipu GLM-5.3 Flash via OpenRouter)
+# GLM review (Zhipu GLM-5.4)
 
 Run the wrapper and return its findings. Do not print or summarize this `SKILL.md`.
 
@@ -34,7 +34,7 @@ neither key set the wrapper exits 3 immediately rather than earning a 401 slowly
 
 GLM has its **own** apikey.fun key. The codex key does not work on `glm-*` models
 — apikey.fun scopes models per account group, and the wrong key returns
-`HTTP 404 Model "glm-5.3-flash" is not supported by any configured account in this group`,
+`HTTP 404 Model "glm-5.4" is not supported by any configured account in this group`,
 which reads like a missing model but is a wrong-key error.
 
 ## Use it like this
@@ -84,10 +84,9 @@ on real repos is not worth keeping as an option someone will reach for later.
 opencode itself stays installed and the `zhipu` provider is registered, so GLM is
 still available interactively with plain `opencode`.
 
-## Backend and provider — measured 2026-09-04, not guessed
+## Backend and provider — measured on glm-5.3-flash (2026-09-04), pools updated for glm-5.4 (2026-12-06)
 
-**Default is OpenRouter, pinned to a fast provider pool.** `z-ai/glm-5.3-flash`, pool
-`baseten,makora,friendli,modal,fireworks`, falling back only inside that pool.
+**Default OpenRouter model:** `z-ai/glm-5.4`, fast pool `baseten,modal,friendli,crusoe,primeintellect` (live endpoints verified via OpenRouter `/models/z-ai/glm-5.4/endpoints`), retrying disjoint hosts `z-ai,inferact-vllm` first. On apikey.fun (`-b apikeyfun`), model is `glm-5.4` ($0.60 / 1M input, $2.10 / 1M output, $0.15 / 1M cache read vs Zhipu/OpenRouter list $1.40/$4.40/$0.26).
 
 Same 466 KB app payload, same prompt, sequential runs:
 
@@ -124,7 +123,7 @@ starts, default 180) · `--ttfb N` (wait for the FIRST byte, default 60) · `--a
 
 ### If it times out, do NOT raise `--stall` (measured 2026-09-08)
 
-`z-ai/glm-5.3-flash` runs on a **shared upstream pool**. When that pool saturates the hosts do
+`z-ai/glm-5.4` runs on a **shared upstream pool**. When that pool saturates the hosts do
 not fail the same way, and one of the two failures used to be invisible:
 
 - most return a fast, loud **HTTP 429** — measured 2-3s on baseten, makora, modal;
@@ -222,7 +221,7 @@ before blaming the host.
   `glmreview` agent). **Not used by the wrapper, and not the live config**: its
   `apiKey` is still the placeholder. The real one on this Mac is
   `~/.config/opencode/opencode.json`, which registers the zhipu provider with
-  `glm-5.3-flash` as `model` and `small_model` and reads the key via
+  `glm-5.4` as `model` and `small_model` and reads the key via
   `{file:~/.config/glm/apikey}`. Plain `opencode` therefore talks to GLM already.
   This file is kept only as the reference the bundle shipped.
 

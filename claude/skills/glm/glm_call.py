@@ -5,11 +5,11 @@ environment: GLM_PROMPT, GLM_CTX_FILE, GLM_MODEL, GLM_EFFORT, GLM_KEY, GLM_BASE.
 
 TWO BACKENDS, same wire format (both are OpenAI-compatible /chat/completions):
 
-  apikeyfun    https://api.apikey.fun/v1        model glm-5.3-flash
-  openrouter   https://openrouter.ai/api/v1     model z-ai/glm-5.3-flash
+  apikeyfun    https://api.apikey.fun/v1        model glm-5.4
+  openrouter   https://openrouter.ai/api/v1     model z-ai/glm-5.4
 
 OpenRouter additionally accepts a `provider` block that pins WHICH host serves the request, which
-matters far more than it looks: GLM-5.3-Flash spends most of its budget on reasoning tokens, so
+matters far more than it looks: GLM-5.4 spends much of its budget on reasoning tokens, so
 wall clock is throughput-bound, and the cheapest hosts are the slowest ones. See GLM_OR_PROVIDERS
 and GLM_OR_SORT below.
 
@@ -18,7 +18,7 @@ TIMEOUTS - TWO OF THEM, and the split is the whole point (measured 2026-09-08):
   GLM_TTFB  (default 60s)  how long to wait for the FIRST byte of the response body.
   GLM_STALL (default 180s) how long to tolerate silence AFTER the stream has started.
 
-They used to be one number, and that cost a real review. `z-ai/glm-5.3-flash` runs on a SHARED
+They used to be one number, and that cost a real review. `z-ai/glm-5.4` runs on a SHARED
 upstream pool. When that pool is saturated some hosts return a fast, loud 429 - but at least one
 ACCEPTS the request and then queues it silently, sending nothing at all. With a single 180s
 timeout that is indistinguishable from deep reasoning, so the wrapper waited out the full stall

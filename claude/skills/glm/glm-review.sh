@@ -16,17 +16,11 @@
 #   not worth keeping as an option someone will eventually reach for. opencode itself stays installed
 #   and the zhipu provider is registered, so GLM is still available interactively via `opencode`.
 #
-# WHY glm-5.3-flash IS THE DEFAULT (measured from the gateway's OWN billing, GET /v1/usage):
-#     glm-5.3-flash :  82 requests, 1,369,034 tokens, $0.64  -> $0.0078 per review
-#     glm-5.3       :  13 requests,   133,501 tokens, $1.06  -> $0.0818 per review
-#   ~17x cheaper per token, ~10x cheaper per review, comparable answers. The trade is WALL CLOCK:
-#   same file, same prompt -> flash 353s (15,721 completion tokens, 13,888 of them reasoning) vs
-#   glm-5.3 79-91s (~5,000). Flash spends ~3x its budget thinking, which is exactly WHY it is cheap.
-#   `-m glm-5.3` is the LATENCY lever, NOT an upgrade: ~90s instead of ~6min for ~10x the money.
-#   For a backgrounded reviewer that is rarely worth it - background flash and read the file.
+# DEFAULT MODEL: glm-5.4 (OpenRouter `z-ai/glm-5.4`, apikey.fun `glm-5.4`).
+#   apikey.fun pricing: $0.60 / 1M input, $2.10 / 1M output, $0.15 / 1M cache read (vs official
+#   Zhipu / OpenRouter $1.40 / $4.40 / $0.26).
 #   reasoning_effort=low is honoured and is the default. thinking={"type":"disabled"} is IGNORED by
-#   the gateway and reasoning_effort=minimal is REJECTED (flash accepts only low/high/max, and always
-#   reasons - the reasoning-token cost is a floor, not a setting). Do not re-try either.
+#   the gateway and reasoning_effort=minimal is REJECTED (accepts low/high/max). Do not re-try either.
 #
 # Usage:
 #   glm-review.sh [-C REPO] [-o OUT] [--diff RANGE] [--file F]... [-m MODEL] [--effort E]
@@ -42,23 +36,12 @@ set -uo pipefail
 # request, which is the difference between a 2-minute review and a timeout - see --provider.
 # SPEED IS THE POINT, not the sticker price (user directive 2026-09-04).
 #
-# GLM-5.3-Flash spends most of its budget on reasoning tokens, so wall clock is throughput-bound,
-# and the timeouts came from routing to slow hosts. Measured from OpenRouter's own 30m stats on
-# 2026-09-04: the four 50%-OFF hosts are the SLOWEST (gmicloud 22, novita 30, z-ai 31, deepinfra
-# 40 tok/s) while the fast pool runs 47-99 (baseten 99, makora 88, together 82, friendli 73).
-# The saving they buy is ~$0.004 on a review. The speed costs ~4x the wall clock. Not a trade.
-#
-# `--sort throughput` alone is NOT enough: measured here, it served Venice (31 tok/s) over
-# BaseTen (99). Pin an explicit pool and let it fall back WITHIN that pool.
-FAST_POOL="baseten,makora,friendli,modal,fireworks"     # all >=47 tok/s, all >=98% uptime
-CHEAP_POOL="deepinfra,novita,z-ai,gmicloud"             # 50% off, and 22-40 tok/s. Slow.
-# Where a RETRY may go, in order. Fast hosts first, then slower ones that are still better than no
-# review at all. Measured 2026-09-08: the model sits on a SHARED upstream pool, and when that pool
-# saturates ALL FIVE fast hosts fail at once - baseten/makora/modal returned HTTP 429 in 2-3s,
-# friendli/fireworks accepted the job and streamed nothing. Retrying inside a five-host pool that
-# is saturated as a unit is how a review ends up with nowhere to go, so widen the retry set.
-# Attempt 1 still uses FAST_POOL alone, so a healthy pool costs no speed.
-RETRY_POOL="${GLM_OR_RETRY_POOL:-$FAST_POOL,together,coreweave,parasail,deepinfra,novita,z-ai}"
+# GLM-5.4 spends much of its budget on reasoning tokens, so wall clock is throughput-bound.
+# Pin an explicit fast pool for z-ai/glm-5.4 and let it fall back within the live hosts.
+FAST_POOL="baseten,modal,friendli,crusoe,primeintellect"
+CHEAP_POOL="primeintellect,inferact-vllm,z-ai"
+# Put disjoint hosts (z-ai, inferact-vllm) first so retries 2 and 3 escape a saturated FAST_POOL.
+RETRY_POOL="${GLM_OR_RETRY_POOL:-z-ai,inferact-vllm,$FAST_POOL}"
 
 BACKEND="${GLM_BACKEND:-openrouter}"
 MODEL="" ; EFFORT="${GLM_REVIEW_EFFORT:-low}"
@@ -105,14 +88,14 @@ done
 case "$BACKEND" in
   apikeyfun)
     BASE="${GLM_BASE_URL:-https://api.apikey.fun/v1}"
-    MODEL="${MODEL:-${GLM_REVIEW_MODEL:-glm-5.3-flash}}"
+    MODEL="${MODEL:-${GLM_REVIEW_MODEL:-glm-5.4}}"
     KEY_FILE="${GLM_KEY_FILE:-$HOME/.config/glm/apikey}"
     KEY_ENV="GLM_API_KEY" ;;
   openrouter|or)
     BACKEND=openrouter
     BASE="${GLM_BASE_URL:-https://openrouter.ai/api/v1}"
     # Same model, different slug namespace.
-    MODEL="${MODEL:-${GLM_REVIEW_MODEL:-z-ai/glm-5.3-flash}}"
+    MODEL="${MODEL:-${GLM_REVIEW_MODEL:-z-ai/glm-5.4}}"
     KEY_FILE="${GLM_KEY_FILE:-$HOME/.config/glm/openrouter.key}"
     KEY_ENV="OPENROUTER_API_KEY" ;;
   gemini)
