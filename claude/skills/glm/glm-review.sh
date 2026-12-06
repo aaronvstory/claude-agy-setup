@@ -17,8 +17,8 @@
 #   and the zhipu provider is registered, so GLM is still available interactively via `opencode`.
 #
 # DEFAULT MODEL: glm-5.4 (OpenRouter `z-ai/glm-5.4`, apikey.fun `glm-5.4`).
-#   apikey.fun pricing: $0.60 / 1M input, $2.10 / 1M output, $0.15 / 1M cache read (57% off official
-#   $1.40 / $4.40 / $0.26).
+#   apikey.fun pricing: $0.60 / 1M input, $2.10 / 1M output, $0.15 / 1M cache read (vs official
+#   Zhipu / OpenRouter $1.40 / $4.40 / $0.26).
 #   reasoning_effort=low is honoured and is the default. thinking={"type":"disabled"} is IGNORED by
 #   the gateway and reasoning_effort=minimal is REJECTED (accepts low/high/max). Do not re-try either.
 #
@@ -40,7 +40,8 @@ set -uo pipefail
 # Pin an explicit fast pool for z-ai/glm-5.4 and let it fall back within the live hosts.
 FAST_POOL="baseten,modal,friendli,crusoe,primeintellect"
 CHEAP_POOL="primeintellect,inferact-vllm,z-ai"
-RETRY_POOL="${GLM_OR_RETRY_POOL:-$FAST_POOL,inferact-vllm,z-ai}"
+# Put disjoint hosts (z-ai, inferact-vllm) first so retries 2 and 3 escape a saturated FAST_POOL.
+RETRY_POOL="${GLM_OR_RETRY_POOL:-z-ai,inferact-vllm,$FAST_POOL}"
 
 BACKEND="${GLM_BACKEND:-openrouter}"
 MODEL="" ; EFFORT="${GLM_REVIEW_EFFORT:-low}"

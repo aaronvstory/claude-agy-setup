@@ -27,10 +27,20 @@ harvester = load_mod("t3_reflect_harvest", HERE / "t3-reflect-harvest.py")
 assert boost.detect("always") == "", "bare 'always' should not match"
 assert boost.detect("never") == "", "bare 'never' should not match"
 assert boost.detect("I don't know where the config is") == "", "epistemic don't know should not match"
+assert boost.detect("I don't really know where the config is") == "", "adverb + epistemic don't should not match"
+assert boost.detect("never mind, just try again") == "", "never mind across clause should not match"
+assert boost.detect("I never said that; try again") == "", "never said across clause should not match"
+assert boost.detect("why is the test still failing?") == "", "debugging question should not match"
+assert boost.detect("Make sure the build passes then open a PR") == "", "routine make-sure task should not match"
+assert boost.detect("can you make sure this compiles") == "", "routine compile check should not match"
+assert boost.detect("switch to the all-in-one installer") == "", "all-in-one should not trigger switch-all"
+assert boost.detect("better not use cloc at all") == "", "at all should not trigger switch-all"
 assert boost.detect("always run tests before pushing") != ""
 assert boost.detect("omg stop doing that every time") != ""
 assert boost.detect("Make sure that never happens again") != ""
+assert boost.detect("make sure the mac gets the newest release too") != ""
 assert boost.detect("Don't lock out on a single try when unlocking") != ""
+assert boost.detect("some note\nDon't lock out on a single try") != ""
 assert boost.detect("switch to glm-5.4 everywhere in gauntlet") != ""
 assert boost.detect("this is a recurring issue on boot") != ""
 assert boost.detect("<task-notification>remember this</task-notification>") == ""
@@ -99,5 +109,35 @@ with tempfile.TemporaryDirectory() as tmp:
 
     res = harvester.harvest(db, state, since_hours=24, backfill=True, dry_run=True, cap_script="")
     assert res["scanned"] == 2 and res["matched"] == 2 and res["queued"] == 2, res
+
+    # Verify CLI accepts both --skip-claude and deprecated --include-claude without error.
+    import subprocess, sys
+    for flag in ("--skip-claude", "--include-claude"):
+        cp = subprocess.run(
+            [sys.executable, str(HERE / "t3-reflect-harvest.py"), "--db", str(db), "--state", str(state),
+             "--since-hours", "24", "--backfill", "--dry-run", flag],
+            capture_output=True, text=True, check=False,
+        )
+        assert cp.returncode == 0, f"{flag} failed: {cp.stderr}"
+    assert "matched 1" in subprocess.run(
+        [sys.executable, str(HERE / "t3-reflect-harvest.py"), "--db", str(db), "--state", str(state),
+         "--since-hours", "24", "--backfill", "--dry-run", "--skip-claude"],
+        capture_output=True, text=True, check=True,
+    ).stdout
+
+    # Verify queue-level dedup skips prompts already present in the queue file.
+    class FakeRU:
+        def should_include_message(self, text): return True
+        def detect_patterns(self, text): return ([], None)
+        def get_queue_path(self, ws): return Path(ws) / "queue.json"
+        def load_queue_at(self, p): return json.loads(p.read_text(encoding="utf-8"))
+    (ws / "queue.json").write_text(json.dumps([{"message": "never double queue claudeAgent prompts"}]), encoding="utf-8")
+    orig_loader = harvester.load_reflect_utils
+    try:
+        harvester.load_reflect_utils = lambda cap: FakeRU()
+        res_dedup = harvester.harvest(db, state, since_hours=24, backfill=True, dry_run=True, cap_script="")
+        assert res_dedup["matched"] == 2 and res_dedup["queued"] == 1, res_dedup
+    finally:
+        harvester.load_reflect_utils = orig_loader
 
 print("t3-reflect-harvest.test.py: ok")

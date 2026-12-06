@@ -267,6 +267,7 @@ def main():
     ap.add_argument("--since-hours", type=int, default=168)
     ap.add_argument("--backfill", action="store_true")
     ap.add_argument("--skip-claude", action="store_true", help="Skip claudeAgent threads (default scans all providers and deduplicates).")
+    ap.add_argument("--include-claude", action="store_false", dest="skip_claude", help=argparse.SUPPRESS)
     ap.add_argument("--dry-run", action="store_true")
     args = ap.parse_args()
     res = harvest(args.db, args.state, args.since_hours, args.backfill, args.dry_run, include_claude=not args.skip_claude)

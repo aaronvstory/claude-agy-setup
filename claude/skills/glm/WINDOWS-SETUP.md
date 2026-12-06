@@ -53,8 +53,7 @@ here on a 466 KB payload:
 | GMICloud (50% off) | **returned nothing at all** after 100s | | |
 
 So `/glm` pins a pool of fast hosts for `z-ai/glm-5.4`: `baseten,modal,friendli,crusoe,primeintellect`,
-falling back only inside that pool. Cost is ~2.4 cents a review either way — price is
-irrelevant at this scale, speed is not.
+falling back to `z-ai,inferact-vllm` on retry. On apikey.fun (`-b apikeyfun`), `glm-5.4` is $0.60/$2.10 per 1M credit (~$0.03 real on a 30 KB diff).
 
 **`/codex` is unchanged and stays on apikey.fun** (`gpt-5.6-sol`, effort low). That model
 is full price on OpenRouter and apikey.fun is better for it. Only `/glm` moved.

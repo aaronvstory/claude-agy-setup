@@ -6,7 +6,7 @@ find:
 | Leg | Model family | Runs through | Needs |
 |---|---|---|---|
 | code-reviewer | Claude | a Claude Code subagent (`claude/agents/code-reviewer.md`) | your Claude plan, nothing else |
-| `/glm` | Zhipu GLM-5.4 | `claude/skills/glm/glm-review.sh` | apikey.fun **or** OpenRouter key |
+| `/glm` | Zhipu GLM-5.4 | `claude/skills/glm/glm-review.sh` | OpenRouter (default) **or** apikey.fun key |
 | `/deepseek` | DeepSeek V4.1 Flash | the same wrapper, `-m deepseek/deepseek-v4.1-flash` | OpenRouter key |
 | `/gemini` | Gemini 4 Neon, high | the same wrapper, `-b gemini` (runs `agy -p`) | agy signed in with Google (AI Pro/Ultra plan) |
 

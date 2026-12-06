@@ -84,9 +84,9 @@ on real repos is not worth keeping as an option someone will reach for later.
 opencode itself stays installed and the `zhipu` provider is registered, so GLM is
 still available interactively with plain `opencode`.
 
-## Backend and provider — measured 2026-09-04, not guessed
+## Backend and provider — measured on glm-5.3-flash (2026-09-04), pools updated for glm-5.4 (2026-12-06)
 
-**Default OpenRouter model:** `z-ai/glm-5.4`, pool `baseten,modal,friendli,crusoe,primeintellect`, falling back inside the live `z-ai/glm-5.4` pool (`inferact-vllm,z-ai`). On apikey.fun (`-b apikeyfun`), model is `glm-5.4` ($0.60 / 1M input, $2.10 / 1M output, $0.15 / 1M cache read; 57% off official $1.40/$4.40/$0.26).
+**Default OpenRouter model:** `z-ai/glm-5.4`, fast pool `baseten,modal,friendli,crusoe,primeintellect` (live endpoints verified via OpenRouter `/models/z-ai/glm-5.4/endpoints`), retrying disjoint hosts `z-ai,inferact-vllm` first. On apikey.fun (`-b apikeyfun`), model is `glm-5.4` ($0.60 / 1M input, $2.10 / 1M output, $0.15 / 1M cache read vs Zhipu/OpenRouter list $1.40/$4.40/$0.26).
 
 Same 466 KB app payload, same prompt, sequential runs:
 

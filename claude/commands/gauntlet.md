@@ -126,7 +126,7 @@ genuinely busy — retrying in a minute is the correct move; a longer stall neve
 
 **Always `glm-5.4`, never legacy `glm-5.3` / `glm-5.3-flash` (user directive 2026-12-06).** `glm-5.4` is the wrapper
 default, so pass NO `-m`. On apikey.fun (`-b apikeyfun`), it is $0.60 / 1M input, $2.10 / 1M output,
-$0.15 / 1M cache read (57% off official $1.40 / $4.40 / $0.26). Background it and read the file.
+$0.15 / 1M cache read (vs Zhipu/OpenRouter list $1.40 / $4.40 / $0.26). Background it and read the file.
 
 **(c) /deepseek review — the third family.** DeepSeek `deepseek-v4.1-flash`
 through the SAME wrapper:
@@ -192,7 +192,7 @@ Medium diff: 62 KB, 9 files, 841 changed lines. All legs run in parallel.
 | leg | wall | cost | findings |
 |---|---|---|---|
 | code-reviewer subagent | — | $0 (Max plan quota) | — |
-| glm-5.4 | — | $0.60/$2.10 per 1M on apikey.fun (official OpenRouter $1.40/$4.40) | — |
+| glm-5.4 (apikey.fun, 30 KB diff) | 266s | $0.332 credit (~$0.033 real) | 10 |
 | deepseek-v4.1-flash, high, 96k | 107s | $0.017 | 13 |
 | **total** | **~6 min** (slowest leg) | **~$0.10** | |
 
@@ -218,8 +218,8 @@ review as a single embedded request returns real findings in minutes, not turns.
 agentic driver has been removed outright rather than left as a flag.
 
 **Default model is `glm-5.4`** — Zhipu's current 1M-context model (`z-ai/glm-5.4` on OpenRouter,
-`glm-5.4` on apikey.fun at $0.60 / 1M input, $2.10 / 1M output, $0.15 / 1M cache read — 57% off
-official $1.40 / $4.40 / $0.26). Legacy `glm-5.3` and `glm-5.3-flash` are retired: do not use them.
+`glm-5.4` on apikey.fun at $0.60 / 1M input, $2.10 / 1M output, $0.15 / 1M cache read vs
+Zhipu/OpenRouter list $1.40 / $4.40 / $0.26). Legacy `glm-5.3` and `glm-5.3-flash` are retired: do not use them.
 Background it and wait for completion.
 
 **A long run is not a hang.** The wrapper prints `thinking... Ns` to stderr every
