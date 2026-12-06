@@ -89,8 +89,8 @@ scrutinize, and "report ONLY high-confidence actionable findings ranked
 CRITICAL/HIGH/MEDIUM/LOW with file:line + concrete failure scenario + fix; do
 NOT edit files." It may run the project's tests to verify claims.
 
-**(b) /glm review — a full peer, not an optional extra.** Zhipu GLM through
-OpenRouter, pinned to a fast-host pool (`glm-5.3-flash` by default). **You choose what it sees**:
+**(b) /glm review — a full peer, not an optional extra.** Zhipu GLM (`glm-5.4` by default:
+`z-ai/glm-5.4` on OpenRouter fast pool, or `glm-5.4` on apikey.fun). **You choose what it sees**:
 pass `--diff` and/or `--file`, and the wrapper embeds them with line numbers so `file:line`
 citations are real.
 
@@ -124,11 +124,9 @@ the two (`--ttfb` 60s for the first byte, `--stall` 180s after it starts) and fa
 another host on its own, so ONE invocation is still all you make. If it reports a 429 the pool is
 genuinely busy — retrying in a minute is the correct move; a longer stall never is.
 
-**Always `glm-5.3-flash`, NEVER plain `glm-5.3` (user directive 2026-09-03).** Flash is the wrapper
-default, so pass NO `-m`. It always reasons, and that reasoning is exactly why it is both cheap and
-good. It is no longer slow: routing moved off apikey.fun to a pinned fast pool, which cut the same
-review from 345s to 61-149s. Background it and read the file. Do NOT reach for non-flash — it costs
-~10x for no better answer.
+**Always `glm-5.4`, never legacy `glm-5.3` / `glm-5.3-flash` (user directive 2026-12-06).** `glm-5.4` is the wrapper
+default, so pass NO `-m`. On apikey.fun (`-b apikeyfun`), it is $0.60 / 1M input, $2.10 / 1M output,
+$0.15 / 1M cache read (57% off official $1.40 / $4.40 / $0.26). Background it and read the file.
 
 **(c) /deepseek review — the third family.** DeepSeek `deepseek-v4.1-flash`
 through the SAME wrapper:
@@ -194,7 +192,7 @@ Medium diff: 62 KB, 9 files, 841 changed lines. All legs run in parallel.
 | leg | wall | cost | findings |
 |---|---|---|---|
 | code-reviewer subagent | — | $0 (Max plan quota) | — |
-| glm-5.3-flash | 50s | $0.005 | 11 |
+| glm-5.4 | — | $0.60/$2.10 per 1M on apikey.fun (official OpenRouter $1.40/$4.40) | — |
 | deepseek-v4.1-flash, high, 96k | 107s | $0.017 | 13 |
 | **total** | **~6 min** (slowest leg) | **~$0.10** | |
 
@@ -219,16 +217,10 @@ what produced "stuck at the opencode banner" and "89 bytes, no findings". The sa
 review as a single embedded request returns real findings in minutes, not turns. The
 agentic driver has been removed outright rather than left as a flag.
 
-**Default model is `glm-5.3-flash`** — Zhipu's new flash model (previewed as
-`ox-alpha`). Measured from the gateway's own billing: **82 flash requests / 1.37M
-tokens cost $0.64, against 13 glm-5.3 requests / 133K tokens at $1.06** — ~17x
-cheaper per token, ~10x cheaper per review.
-
-The trade is wall clock: flash took 353s where glm-5.3 took 79-91s on the same
-file, because flash spends ~3x its budget on reasoning tokens (13,888 of 15,721) —
-which is precisely why it is cheap AND why its output is good. Quality is comparable
-or better. `-m glm-5.3` (non-flash) is retired as an option by user directive
-(2026-09-03): do not use it. Flash's ~6min is expected — background it and wait.
+**Default model is `glm-5.4`** — Zhipu's current 1M-context model (`z-ai/glm-5.4` on OpenRouter,
+`glm-5.4` on apikey.fun at $0.60 / 1M input, $2.10 / 1M output, $0.15 / 1M cache read — 57% off
+official $1.40 / $4.40 / $0.26). Legacy `glm-5.3` and `glm-5.3-flash` are retired: do not use them.
+Background it and wait for completion.
 
 **A long run is not a hang.** The wrapper prints `thinking... Ns` to stderr every
 30 seconds precisely so it is never mistaken for one again.

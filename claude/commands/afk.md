@@ -68,7 +68,7 @@ Read this at the start of every iteration to know elapsed time and whether to st
 8. **Polish sweep (every 3rd iteration):** pick one rough edge from the codebase that the user would notice — broken error message, missing loading state, dead code, an outdated comment, a TODO that's now stale — and fix it. Don't sprawl: one item per sweep.
 9. **Re-run the code-reviewer subagent, `/gemini` AND `/glm`** (in parallel) if substantial changes since last run (>5 files or >100 LOC changed). Otherwise skip to save tokens.
 10. **Whenever you're unsure** about a fix, a trade-off, or an unfamiliar subsystem — run `/gemini` on it even outside the cadence above. A second model's read is cheap next to a bad autonomous decision.
-11. **`/glm` is the third reviewer** (Zhipu GLM-5.3-Flash via apikey.fun, ~$0.008 a review): run it alongside the code-reviewer subagent and `/gemini` on every review round. It is a third model family, so it catches what a Claude author and a Claude reviewer both miss. It is slow (~6 min) but cheap and it is a plain HTTPS call, so background it and read the output file — never run it inside a Task subagent.
+11. **`/glm` is the third reviewer** (Zhipu GLM-5.4 via `glm-review.sh`): run it alongside the code-reviewer subagent and `/gemini` on every review round. It is a third model family, so it catches what a Claude author and a Claude reviewer both miss. It is a plain HTTPS call, so background it and read the output file — never run it inside a Task subagent.
 11. **Append to `decisions_log`** a one-line entry: `iter N: <what you did> | <what you skipped and why>`.
 12. **Update `last_summary`** with a 2-3 sentence status.
 

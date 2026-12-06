@@ -113,7 +113,7 @@ def save_state(path, last_ts, seen):
     tmp.replace(path)
 
 
-def fetch_user_prompts(db_path, since_ts, include_claude=False):
+def fetch_user_prompts(db_path, since_ts, include_claude=True):
     uri = db_path.resolve().as_uri() + "?mode=ro"
     conn = sqlite3.connect(uri, uri=True, timeout=5)
     try:
@@ -156,7 +156,7 @@ def fetch_user_prompts(db_path, since_ts, include_claude=False):
     return out
 
 
-def harvest(db_path, state_path, since_hours=168, backfill=False, dry_run=False, cap_script=None, include_claude=False):
+def harvest(db_path, state_path, since_hours=168, backfill=False, dry_run=False, cap_script=None, include_claude=True):
     if not db_path.is_file():
         return {"scanned": 0, "matched": 0, "queued": 0, "reason": "no_db"}
     cap = cap_script if cap_script is not None else capture_script()
@@ -266,10 +266,10 @@ def main():
     ap.add_argument("--state", type=Path, default=DEFAULT_STATE)
     ap.add_argument("--since-hours", type=int, default=168)
     ap.add_argument("--backfill", action="store_true")
-    ap.add_argument("--include-claude", action="store_true", help="Also scan claudeAgent threads (hooks normally cover them).")
+    ap.add_argument("--skip-claude", action="store_true", help="Skip claudeAgent threads (default scans all providers and deduplicates).")
     ap.add_argument("--dry-run", action="store_true")
     args = ap.parse_args()
-    res = harvest(args.db, args.state, args.since_hours, args.backfill, args.dry_run, include_claude=args.include_claude)
+    res = harvest(args.db, args.state, args.since_hours, args.backfill, args.dry_run, include_claude=not args.skip_claude)
     print(f"t3-reflect-harvest: scanned {res['scanned']} prompts, matched {res['matched']}, queued {res['queued']}")
 
 

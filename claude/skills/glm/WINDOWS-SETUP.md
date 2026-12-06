@@ -38,7 +38,7 @@ is luck, not a fix. A bigger repo puts you straight back over the line. Backgrou
 
 `/glm` used to call `api.apikey.fun`. It now calls **OpenRouter**
 (`https://openrouter.ai/api/v1`), which is a router in front of ~23 different companies
-that all host the same model. You pick the model (`z-ai/glm-5.3-flash`) and OpenRouter
+that all host the same model. You pick the model (`z-ai/glm-5.4`) and OpenRouter
 picks the host, or you pin which hosts are allowed.
 
 That matters because the hosts differ by **4x in speed** for identical output. Measured
@@ -52,7 +52,7 @@ here on a 466 KB payload:
 | apikey.fun (old default) | 345s | 69.9 | — |
 | GMICloud (50% off) | **returned nothing at all** after 100s | | |
 
-So `/glm` defaults to a pinned pool of fast hosts: `baseten,makora,friendli,modal,fireworks`,
+So `/glm` pins a pool of fast hosts for `z-ai/glm-5.4`: `baseten,modal,friendli,crusoe,primeintellect`,
 falling back only inside that pool. Cost is ~2.4 cents a review either way — price is
 irrelevant at this scale, speed is not.
 
@@ -129,7 +129,7 @@ bash ~/.claude/skills/glm/glm-review.sh -C "$(git rev-parse --show-toplevel)" \
 A healthy run prints on start:
 
 ```
-glm-review: context 24480 bytes -> openrouter (z-ai/glm-5.3-flash)
+glm-review: context 24480 bytes -> openrouter (z-ai/glm-5.4)
 ```
 
 and on finish:

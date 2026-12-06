@@ -17,17 +17,20 @@ from pathlib import Path
 STRONG = [  # a correction no matter how it is phrased
     ("told-before", r"\bi (told|asked|said)( to)? (u|you)\b|\bi (already )?(said|told)\b.{0,40}\b(before|already|many times|times|again)\b|\bthought i told\b|\bhow many times\b|\bi (said|asked) (this|that|it) (before|already)\b"),
     ("dont-keep", r"\b(dont|don'?t|do not|stop|quit) (keep(ing)?|always) \w+|\bstop (\w+ing)\b"),
-    ("dont-ever", r"\b(dont|don'?t|do not) ever\b|\bnever ever\b|\bnever again\b"),
+    ("dont-ever", r"\b(dont|don'?t|do not) ever\b|\bnever ever\b|\bnever\b.{0,30}\bagain\b"),
     ("you-forgot", r"\b(u|you) (forgot|missed|ignored|skipped|didn'?t|did not|keep forgetting)\b"),
     ("from-now-on", r"\b(from now on|going forward|in (the )?future|next time|every time|each time)\b"),
-    ("why-again", r"\bwhy (do|does|did|r|are|is) (u|you|it)\b.{0,40}\b(keep|again|still)\b"),
+    ("why-again", r"\bwhy (do|does|did|r|are|is|was|were)\b.{0,50}\b(keep|keeps|keeping|again|still)\b|\b(happen(s|ed|ing)?|broke(n)?|fail(s|ed|ing)?) again\b|\brecurring (issue|bug|problem)\b"),
     ("frustrated", r"\b(omfg|wtf|ffs|smh)\b"),
 ]
 WEAK = [  # a rule only when it is a statement, not a question
-    ("always-never", r"^\s*(always|never)\b|\b(always|never) (run|use|do|put|keep|ask|check|back ?up|make|open|send|test|merge|push|commit|install|delete|kill)\b"),
+    ("always-never", r"^\s*(always|never)\b|\b(always|never) (run|use|do|put|keep|ask|check|back ?up|make|open|send|test|merge|push|commit|install|delete|kill|skip|drop|wait|lock)\b"),
     ("must-be", r"\b(must|needs? to|should|has to|have to) (be|stay|go|run|use|always|never)\b.{0,60}\b(everywhere|always|never|every|all)\b"),
+    ("make-sure", r"\b(make sure|be sure to|remember to)\b"),
+    ("dont-do", r"(?:^|[.!,;]\s*|\b(?:u|you|we|pls|please|also|and|just|no)\s+)(?:dont|don'?t|do not|shouldn'?t|should not)\s+(?!know\b|think\b|care\b|mind\b|need\b|have\b|want\b|see\b|get\b|mean\b|remember\b|understand\b|worry\b|hesitate\b)\w+"),
+    ("switch-all", r"\b(switch to|not use|stop using)\b.{0,50}\b(everywhere|all|default|always|gauntlet|skill)\b"),
 ]
-MAX_LEN = 600  # long pastes are not corrections (claude-reflect uses a similar cap)
+MAX_LEN = 800  # long pastes are not corrections (claude-reflect uses a similar cap)
 # Harness text that arrives as a "prompt" and that claude-reflect queues when it contains "remember"
 # (measured 2026-12-02: the compaction prompt and a side-agent note were the only 2 items in a queue).
 NOISE = re.compile(r"\s*(Below is a conversation log|Here is a note offered by a side agent|<task-notification>"
