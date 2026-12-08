@@ -39,7 +39,11 @@ class InstallTest(unittest.TestCase):
             self.assertIn("Notification", cfg["hooks"])
             self.assertIn("Stop", cfg["hooks"])
             self.assertIn("PreSkillShellCommand", cfg["hooks"])
-            self.assertIn("claude-reflect@claude-reflect-marketplace", cfg["enabledPlugins"])
+            # --no-plugins omits enabledPlugins and extraKnownMarketplaces
+            self.assertNotIn("enabledPlugins", cfg)
+            self.assertNotIn("extraKnownMarketplaces", cfg)
+            # Dead Bash(node ...enhanced-statusline.js:*) allow rule is not added
+            self.assertFalse(any("enhanced-statusline.js" in r for r in cfg["permissions"]["allow"]))
 
     def test_virgin_macos_without_node_skips_js_hooks(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -55,24 +59,49 @@ class InstallTest(unittest.TestCase):
             self.assertNotIn("design-gate.js", raw)
             self.assertNotIn("herenow-pii-guard.js", raw)
 
-    def test_virgin_windows(self):
+    def test_virgin_windows_and_all_and_auto_yes(self):
         with tempfile.TemporaryDirectory() as tmp:
             home = Path(tmp)
             res = installer.install(
-                home=home, plat="windows", no_plugins=True, no_agy=True, has_node=True, today="2026-12-09"
+                home=home,
+                plat="windows",
+                include_all=True,
+                auto_yes=True,
+                no_plugins=False,
+                has_claude=False,
+                no_agy=True,
+                has_node=True,
+                today="2026-12-09",
             )
             self.assertEqual(res["warnings"], [])
             self.assertFalse((home / ".claude" / "skills" / "mactuneup").exists())
             self.assertTrue((home / ".claude" / "skills" / "wintuneup" / "SKILL.md").is_file())
             self.assertTrue((home / ".claude" / "hooks" / "pre-bash-msys-path.js").is_file())
+            self.assertTrue((home / ".claude" / "hooks" / "permission-autoyes.js").is_file())
+            self.assertTrue((home / ".claude" / "commands" / "organize.md").is_file())
+            self.assertTrue((home / ".claude" / "commands" / "contextListFolders.ps1").is_file())
 
             cfg = json.loads((home / ".claude" / "settings.json").read_text(encoding="utf-8"))
             raw = json.dumps(cfg)
             self.assertIn("pre-bash-msys-path.js", raw)
-            self.assertIn("python ", raw)
+            self.assertIn("PermissionRequest", cfg["hooks"])
+            self.assertIn("claude-reflect@claude-reflect-marketplace", cfg["enabledPlugins"])
             self.assertNotIn("osascript", raw)
             self.assertNotIn("<you>", raw)
             self.assertNotIn("\\.claude", raw)
+
+    def test_linux_skips_macos_and_windows_specifics(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            home = Path(tmp)
+            res = installer.install(
+                home=home, plat="linux", no_plugins=True, no_agy=True, has_node=True, today="2026-12-09"
+            )
+            self.assertEqual(res["warnings"], [])
+            self.assertFalse((home / ".claude" / "skills" / "mactuneup").exists())
+            self.assertFalse((home / ".claude" / "skills" / "wintuneup").exists())
+            cfg = json.loads((home / ".claude" / "settings.json").read_text(encoding="utf-8"))
+            self.assertNotIn("Notification", cfg["hooks"])
+            self.assertNotIn("Stop", cfg["hooks"])
 
     def test_merge_preserves_existing_and_is_idempotent(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -96,13 +125,22 @@ class InstallTest(unittest.TestCase):
                 ),
                 encoding="utf-8",
             )
+            # Pre-existing customized command and skill should be backed up outside scanned dirs
+            (cdir / "commands").mkdir()
+            (cdir / "commands" / "handoff.md").write_text("my custom handoff\n", encoding="utf-8")
+            (cdir / "skills" / "unslop").mkdir(parents=True)
+            (cdir / "skills" / "unslop" / "SKILL.md").write_text("my custom unslop\n", encoding="utf-8")
 
             res1 = installer.install(
                 home=home, plat="macos", no_plugins=True, no_agy=True, has_node=True, today="2026-12-09"
             )
-            self.assertEqual(len(res1["backups"]), 2)
             self.assertTrue((cdir / "CLAUDE.md.bak-2026-12-09").is_file())
             self.assertTrue((cdir / "settings.json.bak-2026-12-09").is_file())
+            self.assertTrue((cdir / "backups" / "2026-12-09" / "commands" / "handoff.md").is_file())
+            self.assertTrue((cdir / "backups" / "2026-12-09" / "skills" / "unslop" / "SKILL.md").is_file())
+            # No .bak-* left inside commands/ or skills/ where Claude Code would load them
+            self.assertFalse(list((cdir / "commands").glob("*.bak-*")))
+            self.assertFalse(list((cdir / "skills").glob("*.bak-*")))
 
             rules1 = (cdir / "CLAUDE.md").read_text(encoding="utf-8")
             self.assertTrue(rules1.startswith("# My personal rules\nKeep this on top."))
@@ -126,6 +164,34 @@ class InstallTest(unittest.TestCase):
             cfg2 = json.loads((cdir / "settings.json").read_text(encoding="utf-8"))
             self.assertEqual(cfg2, cfg1)
 
+            # Same-day edit + re-run creates a numbered second backup instead of losing edits
+            (cdir / "commands" / "handoff.md").write_text("second edit\n", encoding="utf-8")
+            res3 = installer.install(
+                home=home, plat="macos", no_plugins=True, no_agy=True, has_node=True, today="2026-12-09"
+            )
+            self.assertEqual(len(res3["backups"]), 1)
+            self.assertEqual(res3["backups"][0].name, "handoff.md-1")
+            self.assertEqual(res3["backups"][0].read_text(encoding="utf-8"), "second edit\n")
+
+    def test_merge_hook_list_scopes_dedup_by_matcher(self):
+        existing = [{"matcher": "OtherTool", "hooks": [{"type": "command", "command": "node ~/.claude/hooks/design-gate.js"}]}]
+        desired = [{"matcher": "Write|Edit|MultiEdit", "hooks": [{"type": "command", "command": "node ~/.claude/hooks/design-gate.js"}]}]
+        merged = installer.merge_hook_list(existing, desired)
+        self.assertEqual(len(merged), 2)
+        self.assertEqual(merged[1]["matcher"], "Write|Edit|MultiEdit")
+
+    def test_lone_begin_marker_recovers_cleanly(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            home = Path(tmp)
+            cdir = home / ".claude"
+            cdir.mkdir(parents=True)
+            (cdir / "CLAUDE.md").write_text(f"# Mine\n\n{installer.RULES_BEGIN}\ntruncated", encoding="utf-8")
+            state = installer.merge_rules(installer.ROOT / "CLAUDE.md", cdir / "CLAUDE.md", "2026-12-09", False, [])
+            self.assertEqual(state, "updated")
+            text = (cdir / "CLAUDE.md").read_text(encoding="utf-8")
+            self.assertEqual(text.count(installer.RULES_BEGIN), 1)
+            self.assertEqual(text.count(installer.RULES_END), 1)
+
     def test_invalid_settings_json_not_overwritten(self):
         with tempfile.TemporaryDirectory() as tmp:
             home = Path(tmp)
@@ -143,18 +209,20 @@ class InstallTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             home = Path(tmp)
             installer.install(
-                home=home, plat="macos", minimal=True, no_plugins=True, no_agy=True, dry_run=True, today="2026-12-09"
+                home=home, plat="macos", minimal=True, no_plugins=True, has_agy=True, dry_run=True, today="2026-12-09"
             )
             self.assertFalse((home / ".claude").exists())
+            self.assertFalse((home / ".gemini").exists())
 
             installer.install(
-                home=home, plat="macos", minimal=True, no_plugins=True, no_agy=True, dry_run=False, today="2026-12-09"
+                home=home, plat="macos", minimal=True, no_plugins=True, has_agy=True, dry_run=False, today="2026-12-09"
             )
             self.assertTrue((home / ".claude" / "CLAUDE.md").is_file())
             self.assertTrue((home / ".claude" / "commands" / "gauntlet.md").is_file())
             self.assertTrue((home / ".claude" / "agents" / "code-reviewer.md").is_file())
             self.assertFalse((home / ".claude" / "skills").exists())
             self.assertFalse((home / ".claude" / "settings.json").exists())
+            self.assertFalse((home / ".gemini").exists())
 
     def test_agy_sync(self):
         with tempfile.TemporaryDirectory() as tmp:

@@ -25,7 +25,7 @@ Unless the user explicitly asked to customize or pick individual items:
 ### Windows PowerShell (one command)
 
 ```powershell
-if (Test-Path "$HOME\claude-agy-setup") { git -C "$HOME\claude-agy-setup" pull } else { git clone https://github.com/aaronvstory/claude-agy-setup "$HOME\claude-agy-setup" }; python "$HOME\claude-agy-setup\install.py"
+if (Test-Path "$HOME\claude-agy-setup") { git -C "$HOME\claude-agy-setup" pull } else { git clone https://github.com/aaronvstory/claude-agy-setup "$HOME\claude-agy-setup" }; if ($?) { python "$HOME\claude-agy-setup\install.py" }
 ```
 
 ### Windows Git Bash (one command)
