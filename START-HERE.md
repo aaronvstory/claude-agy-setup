@@ -11,8 +11,9 @@ own. Never invent one, and never print a key back once they give it to you.
 
 ## 0. If you only have the link
 
-If your user gave you `https://github.com/aaronvstory/claude-agy-setup` and you are not inside a
-copy of it:
+Even if your user only pasted `https://github.com/aaronvstory/claude-agy-setup` or referenced the repo casually ("check out this repo", "set me up from ..."), always run the pick-and-choose interview below. Never install everything unasked.
+
+If you are not inside a local copy of the repo yet:
 
 1. If `~/claude-agy-setup` already exists, run `git -C ~/claude-agy-setup pull`. Otherwise run
    `git clone https://github.com/aaronvstory/claude-agy-setup ~/claude-agy-setup`
@@ -54,26 +55,31 @@ Keep each option label short. Put the detail in the option description.
 
 Say what you found in 3-5 short lines, then start the menus.
 
-**Round 1 (one call, 4 questions):**
+**Round 1A (2 questions):**
 
-1. Tools: Claude Code and agy (Recommended if both are installed) / Claude Code only / agy only.
-2. Setup style: Recommended preset / Pick group by group / Minimal (rules and core commands) /
-   Just show me, install nothing.
-3. Review gauntlet backend: OpenRouter / apikey.fun / A mix / Skip the gauntlet. Show the price
-   table in GAUNTLET-SETUP.md in the description. Google AI Pro/Ultra makes the Gemini leg free
-   through agy.
-4. Status line in Claude Code and agy: Yes (Recommended) / No.
+If the user already named specific items in their message (for example "install just `mactuneup`"), skip straight to confirming those items in Step B. Otherwise ask:
 
-The Recommended preset = rules, all "core" commands and skills for their OS, the code-reviewer
-agent, hooks and scripts, the status line, the plugins without an account, agy sync if agy is
-installed, and on Windows the right-click entries. No optional items.
+1. Tools: Claude Code and agy (Recommended if both are installed) / Claude Code only / agy only / Other coding agent (e.g. Codex).
+2. Setup style: Recommended preset (Recommended) / Pick group by group / Pick specific items only (e.g. just `mactuneup`, `wintuneup`, or one command) / Just show me, install nothing.
 
-**Round 2 (only for "Pick group by group"), `multiSelect`:**
+**Round 1B (only for "Recommended preset" or "Pick group by group", 2 questions):**
 
+1. Review gauntlet backend: OpenRouter / apikey.fun / A mix / Skip the gauntlet. Show the price table in GAUNTLET-SETUP.md in the description. Google AI Pro/Ultra makes the Gemini leg free through agy.
+2. Status line in Claude Code and agy: Yes (Recommended) / No.
+
+The Recommended preset = rules, all "core" commands and skills for their OS (including `mactuneup` on macOS or `wintuneup` on Windows), the code-reviewer agent, hooks and scripts, the status line, the plugins without an account, agy sync if agy is installed, and on Windows the right-click entries. No optional items.
+
+**Round 2 (for "Pick group by group" or "Pick specific items only"), `multiSelect`:**
+
+If they chose **Pick group by group**:
 1. Claude Code parts: Rules / Slash commands / Skills / Hooks and scripts.
 2. Extras: Plugins / MCP servers / Antigravity sync / Windows right-click (Windows only).
-3. Optional commands and skills (INVENTORY.md rows marked optional or with a "Needs"): offer only
-   the ones whose tools are installed, 4 per question, over as many questions as needed.
+3. Inside each chosen group, ask whether they want all OS-matching items or to cherry-pick individual items from `INVENTORY.md` (filter out Windows-only items on macOS and macOS-only items on Windows).
+4. Optional commands and skills (INVENTORY.md rows marked optional or with a "Needs"): offer only the ones whose tools are installed, 4 per question, over as many questions as needed.
+
+If they chose **Pick specific items only**:
+1. Ask which categories they want to pick from (4 options, `multiSelect`): `Skills` / `Slash commands` / `Rules, hooks & scripts` / `Plugins & MCP`.
+2. List the OS-matching items in each chosen category from `INVENTORY.md` in `multiSelect` menus (4 options per question, or a compact numbered list if there is no menu tool) and install only those items and their direct dependencies. Skip unrelated questions in Round 3.
 
 **Round 3: details (skip any that do not apply):**
 
@@ -157,7 +163,7 @@ Do only the steps for what your user picked. Say one short line as each step fin
 - `/organize` uses `claude/commands/contextListFolders.ps1` (PowerShell 7, `pwsh`).
 - agy: use `agy/agydsp.cmd` for cmd/PowerShell and `agy/agydsp` for Git Bash. `sync-agy.py` copies
   skill folders when Windows refuses symlinks (no Developer Mode); a re-run refreshes the copies.
-- `mactuneup` is macOS-only: skip it.
+- `mactuneup` is macOS-only: skip it. `wintuneup` is the Windows version (include it when offering skills).
 - `here-now`: in Claude Code's Bash tool, run its scripts as
   `env -u MSYS_NO_PATHCONV bash ~/.claude/skills/here-now/scripts/publish.sh ...`. The harness sets
   `MSYS_NO_PATHCONV=1`, so Git Bash's native `curl` gets `/tmp/...` paths it cannot open and every
@@ -167,6 +173,7 @@ Do only the steps for what your user picked. Say one short line as each step fin
 
 - Hardcoded paths: the friend used `~/.claude/...` and `~/.local/bin/...` (macOS). On Windows,
   Git Bash paths and `%USERPROFILE%` apply; `glm-review.sh` already handles `cygpath`.
+- OS-specific skills: install `mactuneup` only on macOS and `wintuneup` only on Windows.
 - Commands with a `-macos` twin (`analyze-codebase`): install the one for their OS under the plain
   name.
 - `/catchup` has examples from the friend's own projects. Keep the method, drop the examples.

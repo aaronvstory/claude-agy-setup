@@ -1,7 +1,7 @@
 # Inventory
 
 Core = the friend uses it a lot or it carries the workflow. Optional = niche or needs extra tools.
-Friend's most-used: `/catchup` (83x), `/handoff`, `/afk`, `/gauntlet`, `/mactuneup`, `/analyze-codebase`.
+Friend's most-used: `/catchup` (83x), `/handoff`, `/afk`, `/gauntlet`, `/mactuneup` (Mac), `/wintuneup` (Windows), `/analyze-codebase`.
 
 ## Slash commands (`claude/commands/` -> `~/.claude/commands/`)
 
@@ -49,7 +49,7 @@ Each skill also becomes a `/name` command in agy. Rows marked "not in public rep
 | `reverse-engineer-anything` | Reverse engineer native, managed, Electron/JavaScript, packaged, firmware and browser targets with REA: explain features, compare versions, decompile. | the `rea` MCP server (see MCP servers) | install fresh: comes with `rea setup` (npm `rea-agents`, github.com/morluto/rea) |
 | `impeccable` | Use when the user wants to design, redesign, shape, critique, audit, polish, simplify, harden, animate, or otherwise improve a frontend interface: websites, ... | - | copied as-is |
 | `interface-review` | Reviews a branch, pull request or uncommitted change for the interface problems it introduced or regressed, across accessibility, layout, writing, typography... | - | copied as-is |
-| `mactuneup` | Full read-only health scan of this Mac — performance, memory, startup cruft, network, disk, audio, DNS — delivered as a polished HTML report saved locally to... | macOS only | copied as-is |
+| `mactuneup` | Full read-only Mac health scan (performance, memory, startup, network, disk, audio, DNS) with an HTML report; applies only picked fixes. | macOS only | copied as-is |
 | `seleniumbase` | Advanced browser automation with undetected Chromium for bypassing bot detection (Cloudflare, DataDome, reCAPTCHA). Use when basic browser automation fails d... | pip seleniumbase | not in public repo: github.com/seleniumbase/SeleniumBase |
 | `state-machine` | Renders every state of a component you choose on a throwaway page, with mock data and a switcher, so you can work on each state. | - | copied as-is |
 | `supacode-cli` | Control Supacode from the terminal. Use when running Supacode CLI commands, managing worktrees, panes, and tabs programmatically, or when inside a Supacode t... | Supacode app | not in public repo: ships with the Supacode app |
@@ -59,6 +59,7 @@ Each skill also becomes a `/name` command in agy. Rows marked "not in public rep
 | `unslop` | Cut AI tells from any writing. Must always apply. | - | copied as-is |
 | `variant` | Builds multiple variants of a component you're working on and helps you iterate and pick one. | - | copied as-is |
 | `vercel-react-best-practices` | React and Next.js performance optimization guidelines from Vercel Engineering. This skill should be used when writing, reviewing, or refactoring React/Next.j... | - | vercel-labs/agent-skills |
+| `wintuneup` | Full read-only Windows PC scan (performance, memory, startup, tasks, security, network, disk) with an HTML report; applies only picked fixes. | Windows only | copied as-is |
 | `writing-clearly-and-concisely` | Use when writing prose humans will read—documentation, commit messages, error messages, explanations, reports, or UI text. Applies Strunk's timeless rules fo... | - | softaworks/agent-toolkit |
 
 ## Agent, hooks, scripts, statusline
