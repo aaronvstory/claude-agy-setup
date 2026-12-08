@@ -66,6 +66,7 @@ Each skill also becomes a `/name` command in agy. Rows marked "not in public rep
 
 | Item | Install to | What it does |
 |---|---|---|
+| `install.py` | run it, nothing to copy | Zero-prompt cross-platform installer (macOS, Linux, Windows). Installs the recommended preset in one command, backs up existing files, and merges rules and settings safely. |
 | `claude/agents/code-reviewer.md` | `~/.claude/agents/` | Read-only adversarial reviewer. The Claude leg of `/gauntlet`. |
 | `claude/hooks/block-slow-full-suite.sh` | `~/.claude/hooks/` | PreToolUse hook: blocks a bare full `pytest` run unless `FINAL_GATE=1`. |
 | `claude/scripts/sync-agy.py` | `~/.claude/scripts/` | Copies CLAUDE.md, skills and commands into Antigravity. See `agy/AGY-SETUP.md`. |

@@ -22,7 +22,7 @@ The kit is the owner's working Claude Code + Antigravity (agy) setup, packaged s
 
 ## Positioning
 
-- The agent installs it for you: give your agent the GitHub link. It reads START-HERE.md, interviews you with menus, installs only what you pick, adapts paths to your OS, backs up before it touches anything.
+- One-command install: run `install.py` in a terminal or paste the GitHub link into Claude Code or agy. It installs the recommended preset with zero interview questions, adapts paths to the OS, and backs up any existing files first. Menus only appear if a friend explicitly asks to customize.
 - Daily-driven: it is the owner's real setup, used every day in Claude Code and agy on a Windows PC and a Mac.
 - Review gauntlet: Claude code-reviewer + GLM + DeepSeek + Gemini review every change in parallel before a merge.
 

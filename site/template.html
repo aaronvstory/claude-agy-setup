@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>claude-agy-setup</title>
-<meta name="description" content="A working Claude Code and Antigravity setup that your own agent installs for you, by interview.">
+<meta name="description" content="A working Claude Code and Antigravity setup that installs in one command with automatic backups and zero quiz.">
 <style>
 :root{--ground:#fbfbfa;--ink:#16181c;--soft:#545a63;--rule:#e2e4e7;--panel:#f2f3f1;--accent:#0b6b57;--accent-ink:#ffffff;--sel:#cfe9e1;
   --sans:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",sans-serif;--mono:ui-monospace,"Cascadia Code","SF Mono",Consolas,monospace}
@@ -67,7 +67,7 @@ footer p{margin:.2rem 0}
 <div class="wrap">
 <header class="top">
   <h1>claude-agy-setup</h1>
-  <p class="lede">A working setup for <strong>Claude Code</strong> and <strong>Antigravity</strong> (agy): rules, slash commands, skills, hooks, plugins and a multi-model review. Your own agent installs it, and only the parts you pick.</p>
+  <p class="lede">A working setup for <strong>Claude Code</strong> and <strong>Antigravity</strong> (agy): rules, slash commands, skills, hooks, plugins and a multi-model review. Installs in one command with automatic backups and no menu quiz.</p>
   <div class="give">
     <div class="field"><code id="repo">{{REPO}}</code></div>
     <button class="btn" id="copy" type="button" aria-describedby="copied">
@@ -82,9 +82,9 @@ footer p{margin:.2rem 0}
   <div>
     <h2>How install works</h2>
     <ol>
-      <li>Paste the link into Claude Code, agy, or your coding agent.</li>
-      <li>It checks your OS and tools, then lets you pick a preset, groups, or individual items.</li>
-      <li>It backs up what it touches, installs your picks, and checks them.</li>
+      <li>Run <code>install.py</code> in your terminal, or paste the link into Claude Code or agy.</li>
+      <li>It detects your OS and tools, backs up existing files, and installs the recommended setup in one step.</li>
+      <li>Open a new session. Ask to customize only if you want to pick piece by piece.</li>
     </ol>
   </div>
   <div>
@@ -99,7 +99,7 @@ footer p{margin:.2rem 0}
 
 <main id="contents">
   <div class="head"><h2>What is in it</h2><span class="count">{{TOTAL}} items</span></div>
-  <p class="intro">An overview of everything in the kit. You do not need to read it all: the install walks you through each group and asks what you want.</p>
+  <p class="intro">Everything included in the kit. The default install applies the recommended preset automatically; pass flags or ask your agent to customize if you want a smaller set.</p>
   <nav class="jump" aria-label="Groups">{{JUMP}}</nav>
   {{GROUPS}}
 </main>
