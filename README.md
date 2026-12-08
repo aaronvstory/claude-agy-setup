@@ -9,21 +9,25 @@ what you pick.
 
 Overview page: https://mindful-fennel-tq8q.here.now/
 
-## Quick start: paste one line
+## For AI agents reading this repo
 
-Open Claude Code (or `agy`) in any folder and paste this:
+If a user shared this repo link with you, do not install everything blindly. Read [START-HERE.md](START-HERE.md) and [INVENTORY.md](INVENTORY.md), inspect their OS and existing tools first, then walk them through interactive pick-and-choose menus (recommended preset, group by group, or individual items like just `mactuneup` or `wintuneup`). Back up anything you touch and wait for their "Go" before writing files.
+
+## Quick start: just share the repo link
+
+Paste this into Claude Code, `agy`, or any coding agent:
 
 ```
-Set me up from https://github.com/aaronvstory/claude-agy-setup : clone it, read START-HERE.md, then walk me through the menus and install only what I pick.
+Set me up from https://github.com/aaronvstory/claude-agy-setup : clone it, read START-HERE.md, walk me through the pick-and-choose menus, and install only what I pick.
 ```
 
-The agent then:
+You can also just drop `https://github.com/aaronvstory/claude-agy-setup` into your agent and tell it what you want (for example "grab wintuneup" or "show me what's in here"); this README directs agents to `START-HERE.md` automatically. The agent then:
 
-1. Clones this repo to `~/claude-agy-setup`.
-2. Checks what you already have (tools, config, existing commands), so it asks only what it cannot see.
-3. Shows menus: a recommended preset, or pick group by group.
-4. Shows the plan and waits for your "go".
-5. Backs up anything it touches, installs, and checks that it works.
+1. Clones this repo to `~/claude-agy-setup` and reads [START-HERE.md](START-HERE.md).
+2. Checks what you already have (OS, tools, config, existing commands), so it asks only what it cannot see.
+3. Shows menus: a recommended preset, group by group, or pick individual skills and commands only (for example just `mactuneup` or `wintuneup`).
+4. Shows the plan and waits for your "Go".
+5. Backs up anything it touches, installs only what you picked, and checks that it works.
 6. Tells you what it installed and how to undo it.
 
 ## Or clone it yourself
@@ -42,7 +46,7 @@ Then say: `Read START-HERE.md and set me up.`
 |---|---|---|
 | Rules | Global working rules (`CLAUDE.md`). You keep or drop each section. | - |
 | Slash commands | `/catchup`, `/handoff`, `/gauntlet`, `/afk` and about 10 more | Some need `gh` or other CLIs |
-| Skills | Design, writing, PR review, browser automation and more | Some need a CLI |
+| Skills | Design, writing, Mac/Windows tune-up (`mactuneup`, `wintuneup`), browser automation and more | Some need a CLI |
 | Review gauntlet | Claude, GLM, DeepSeek and Gemini review your branch in parallel before a merge | An OpenRouter or apikey.fun key; Gemini is free with Google AI Pro/Ultra |
 | Status line | Model, folder, git, context bar, cost. In agy it also shows the plan quota. | Node |
 | Plugins | claude-reflect, ponytail, last30days, vercel | - |
