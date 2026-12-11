@@ -119,6 +119,7 @@ See `claude/mcp-servers.example.json`.
 | Server | What | Needs |
 |---|---|---|
 | `exa` | Web search and page fetch | Exa API key (exa.ai) |
+| `sharp-search` | Local web search and Markdown page fetch without a browser (~235 MB RAM, 2 tools: `search` and `fetch`, bundled SearXNG, Safari TLS + sandboxed `happy-dom` JS runner; `github.com/Belluxx/sharp-search`). Pre-pull first: `docker pull ghcr.io/belluxx/sharp-search-mcp`. Claude Code: `claude mcp add -s user sharp-search -- docker run -i --rm ghcr.io/belluxx/sharp-search-mcp`. agy: `agy mcp add sharp-search -- docker run -i --rm ghcr.io/belluxx/sharp-search-mcp`. | Running Docker daemon (Docker Desktop on Windows, OrbStack or Docker Desktop on macOS); no API key. Keep disabled on machines where Docker is not running or sessions will fail to connect on start. |
 | `rea` | Reverse-engineering toolkit (207 tools) behind the `reverse-engineer-anything` skill. Claude Code: `npx -y rea-agents@6.5.0 setup --client claude_code --yes` (registers the server and installs the skill; run it once per `CLAUDE_CONFIG_DIR` profile). agy: `agy mcp add rea <same command>`, not `--client antigravity` (that adds a second skill copy in `~/.gemini/config/skills`). Check: `npx -y rea-agents@6.5.0 doctor --client claude_code --json`. | Node. Engines are separate: JADX (Android, needs a JDK), Ghidra 12.1.x with a 64-bit JDK 21+ (native binaries; REA 6.5.0 rejects Ghidra 12.2, so install 12.1.4 next to it and point `GHIDRA_INSTALL_DIR` at it), IDA optional. |
 
 ## Not included (and why)
