@@ -1,5 +1,5 @@
 {
-  "_comment": "Add with the CLI (user scope), using YOUR keys. Equivalent command:  claude mcp add -s user exa -e EXA_API_KEY=YOUR_KEY -- npx --yes exa-mcp-server   |   rea (reverse engineering): npx -y rea-agents@6.5.0 setup --client claude_code --yes (see INVENTORY.md, MCP servers)",
+  "_comment": "Add with the CLI (user scope), using YOUR keys. Optional servers with extra runtimes (rea, sharp-search) stay out of mcpServers here so setups without Node/Docker do not fail on start; see INVENTORY.md (MCP servers) for their install commands. Exa: claude mcp add -s user exa -e EXA_API_KEY=YOUR_KEY -- npx --yes exa-mcp-server",
   "mcpServers": {
     "exa": {
       "command": "npx",
