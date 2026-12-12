@@ -5,7 +5,7 @@ Usage:
     python3 yt_transcript.py "<youtube-url-or-id>" [-o transcript.md] [--source auto|yt-dlp|exa] [--lang en]
 
 Sources:
-    yt-dlp  Free, local, returns [mm:ss] timestamps from manual or auto captions.
+    yt-dlp  Free, local, returns [mm:ss] / [h:mm:ss] timestamps from manual or auto captions.
     exa     Fast (~2s) full transcript via Exa /contents API (needs EXA_API_KEY); no timestamps.
     auto    Try yt-dlp first for timestamps, fall back to Exa on any error or missing captions.
 """
@@ -23,10 +23,11 @@ import urllib.request
 from pathlib import Path
 
 VIDEO_ID_RE = re.compile(
-    r"(?:(?:youtube\.com/(?:watch\?.*?\bv=|shorts/|live/|embed/)|youtu\.be/))([A-Za-z0-9_-]{11})"
-    r"|^([A-Za-z0-9_-]{11})$"
+    r"(?:(?:youtube(?:-nocookie)?\.com/(?:watch/?\?.*?\bv=|shorts/|live/|embed/|v/)|youtu\.be/))([A-Za-z0-9_-]{11})(?![A-Za-z0-9_-])"
+    r"|^([A-Za-z0-9_-]{11})$",
+    re.I,
 )
-VTT_TIME_RE = re.compile(r"^(?:(\d{2}):)?(\d{2}):(\d{2})\.\d+\s+-->\s+")
+VTT_TIME_RE = re.compile(r"^\s*(?:(\d{1,2}):)?(\d{2}):(\d{2})[.,]\d+\s*-->\s*")
 VTT_TAG_RE = re.compile(r"<[^>]+>")
 
 
@@ -38,50 +39,61 @@ def extract_video_id(raw):
 
 
 def _fmt_ts(h, m, s):
-    total_m = int(h or 0) * 60 + int(m)
-    return f"{total_m:02d}:{int(s):02d}"
+    hrs, mins, secs = int(h or 0), int(m), int(s)
+    if hrs > 0:
+        return f"{hrs}:{mins:02d}:{secs:02d}"
+    return f"{mins:02d}:{secs:02d}"
 
 
-def parse_vtt(vtt_text, block_seconds=30):
-    """Parse WebVTT into clean, deduplicated [mm:ss] paragraphs.
+def parse_vtt(vtt_text, block_seconds=30, auto=True):
+    """Parse WebVTT into clean timestamped paragraphs.
 
-    YouTube auto-captions emit rolling 2-line cues where line 2 of cue N becomes line 1 of
-    cue N+1 (plus inline <00:00:01.230><c> word</c> tags). Deduplicating line-by-line removes
-    all rolling overlap while preserving timestamps.
+    Splits on blank-line cue blocks so NOTE/STYLE/REGION blocks and cue identifiers never leak
+    into the transcript. For YouTube auto-captions (auto=True), deduplicates rolling 2-line cues.
     """
+    raw_blocks = re.split(r"\r?\n\s*\r?\n", (vtt_text or "").strip())
     deduped = []
-    cur_sec = None
-    cur_ts = None
-    recent = []  # last few emitted lines to suppress rolling 2-line repeats
+    recent = []  # last few emitted lines for rolling auto-caption overlap suppression
 
-    for raw_line in (vtt_text or "").splitlines():
-        line = raw_line.strip()
-        m = VTT_TIME_RE.match(line)
-        if m:
-            h, mm, ss = m.group(1), m.group(2), m.group(3)
-            cur_sec = int(h or 0) * 3600 + int(mm) * 60 + int(ss)
-            cur_ts = _fmt_ts(h, mm, ss)
+    for block in raw_blocks:
+        lines = [l.strip() for l in block.splitlines() if l.strip()]
+        if not lines:
             continue
-        if not line or line.startswith(("WEBVTT", "Kind:", "Language:", "NOTE")):
+        first = lines[0]
+        if first.startswith(("WEBVTT", "NOTE", "STYLE", "REGION")):
             continue
-        if cur_ts is None:
+        # Find the timing line (index 0, or index 1 after an optional cue identifier).
+        time_idx = None
+        for idx in range(min(2, len(lines))):
+            if VTT_TIME_RE.match(lines[idx]):
+                time_idx = idx
+                break
+        if time_idx is None:
             continue
-        cleaned = html.unescape(VTT_TAG_RE.sub("", line))
-        cleaned = re.sub(r"\s+", " ", cleaned).strip()
-        if not cleaned or cleaned in recent:
-            continue
-        if recent and cleaned.startswith(recent[-1]):
-            addition = cleaned[len(recent[-1]):].strip()
-            recent[-1] = cleaned
-            if addition:
-                deduped.append((cur_sec, cur_ts, addition))
-            continue
-        recent.append(cleaned)
-        if len(recent) > 4:
-            recent.pop(0)
-        deduped.append((cur_sec, cur_ts, cleaned))
+        m = VTT_TIME_RE.match(lines[time_idx])
+        h, mm, ss = m.group(1), m.group(2), m.group(3)
+        cur_sec = int(h or 0) * 3600 + int(mm) * 60 + int(ss)
+        cur_ts = _fmt_ts(h, mm, ss)
 
-    # Group into ~block_seconds timestamped paragraphs.
+        for raw_line in lines[time_idx + 1:]:
+            cleaned = html.unescape(VTT_TAG_RE.sub("", raw_line))
+            cleaned = re.sub(r"\s+", " ", cleaned).strip()
+            if not cleaned:
+                continue
+            if auto:
+                if cleaned in recent:
+                    continue
+                if recent and " " in recent[-1] and cleaned.startswith(recent[-1]):
+                    addition = cleaned[len(recent[-1]):].strip()
+                    recent[-1] = cleaned
+                    if addition:
+                        deduped.append((cur_sec, cur_ts, addition))
+                    continue
+                recent.append(cleaned)
+                if len(recent) > 3:
+                    recent.pop(0)
+            deduped.append((cur_sec, cur_ts, cleaned))
+
     out = []
     group_start = None
     group_ts = None
@@ -99,20 +111,62 @@ def parse_vtt(vtt_text, block_seconds=30):
     return "\n\n".join(out)
 
 
-def find_exa_key():
-    key = os.environ.get("EXA_API_KEY", "").strip()
-    if key:
-        return key
-    claude_json = Path.home() / ".claude.json"
-    if claude_json.is_file():
-        try:
-            d = json.loads(claude_json.read_text(encoding="utf-8", errors="ignore"))
-            k = (((d.get("mcpServers") or {}).get("exa") or {}).get("env") or {}).get("EXA_API_KEY", "")
-            if k and not k.startswith("${"):
-                return k.strip()
-        except Exception:
-            pass
+def _valid_key(val):
+    if not isinstance(val, str):
+        return ""
+    s = val.strip()
+    if len(s) < 12 or s.startswith("${") or s.upper().startswith(("YOUR_", "PUT-", "REPLACE", "PASTE_")):
+        return ""
+    return s
+
+
+def _extract_exa_key_from_servers(servers):
+    if not isinstance(servers, dict):
+        return ""
+    exa = servers.get("exa")
+    if not isinstance(exa, dict):
+        return ""
+    for candidate in (
+        (exa.get("env") or {}).get("EXA_API_KEY"),
+        (exa.get("headers") or {}).get("x-api-key"),
+        (exa.get("headers") or {}).get("X-API-Key"),
+    ):
+        k = _valid_key(candidate)
+        if k:
+            return k
     return ""
+
+
+def find_exa_key(claude_json_path=None):
+    k = _valid_key(os.environ.get("EXA_API_KEY", ""))
+    if k:
+        return k
+    cj = Path(claude_json_path) if claude_json_path else (Path.home() / ".claude.json")
+    if cj.is_file():
+        try:
+            d = json.loads(cj.read_text(encoding="utf-8"))
+        except Exception:
+            return ""
+        k = _extract_exa_key_from_servers(d.get("mcpServers"))
+        if k:
+            return k
+        for proj in (d.get("projects") or {}).values():
+            if isinstance(proj, dict):
+                k = _extract_exa_key_from_servers(proj.get("mcpServers"))
+                if k:
+                    return k
+    return ""
+
+
+def _pick_vtt(vtts, lang_order):
+    """Pick the VTT matching the preferred language order instead of lexicographic sort."""
+    by_name = {p.name.lower(): p for p in vtts}
+    for lang in lang_order:
+        suffix = f".{lang.lower()}.vtt"
+        for name, path in by_name.items():
+            if name.endswith(suffix):
+                return path
+    return sorted(vtts)[0]
 
 
 def fetch_ytdlp(video_id, lang="en"):
@@ -120,43 +174,58 @@ def fetch_ytdlp(video_id, lang="en"):
     if not exe:
         raise RuntimeError("yt-dlp not found on PATH")
     url = f"https://www.youtube.com/watch?v={video_id}"
-    with tempfile.TemporaryDirectory() as td:
-        out_tpl = str(Path(td) / "%(id)s.%(ext)s")
-        # Try manual captions first so we can accurately label manual vs auto captions.
-        caption_kind = "manual captions"
-        for flag, kind in (("--write-sub", "manual captions"), ("--write-auto-sub", "auto captions")):
+    lang_order = [lang, f"{lang}-US", f"{lang}-GB"]
+    last_err = "no captions returned"
+
+    for flag, kind, is_auto in (
+        ("--write-sub", "manual captions", False),
+        ("--write-auto-sub", "auto captions", True),
+    ):
+        with tempfile.TemporaryDirectory() as td:
+            out_tpl = str(Path(td) / "%(id)s.%(ext)s")
             cmd = [
-                exe, "--skip-download", flag, "--sub-lang", f"{lang},{lang}-US,{lang}-GB",
+                exe, "--skip-download", flag, "--sub-lang", ",".join(lang_order),
                 "--sub-format", "vtt", "--write-info-json", "--no-warnings",
                 "-o", out_tpl, url,
             ]
-            r = subprocess.run(cmd, capture_output=True, text=True, timeout=45)
-            vtts = sorted(Path(td).glob("*.vtt"))
+            r = subprocess.run(
+                cmd, capture_output=True, encoding="utf-8", errors="replace", timeout=45,
+            )
+            vtts = list(Path(td).glob("*.vtt"))
             if vtts:
-                caption_kind = kind
-                vtt_text = vtts[0].read_text(encoding="utf-8", errors="replace")
-                body = parse_vtt(vtt_text)
+                chosen = _pick_vtt(vtts, lang_order)
+                vtt_text = chosen.read_text(encoding="utf-8", errors="replace")
+                body = parse_vtt(vtt_text, auto=is_auto)
                 if not body.strip():
+                    last_err = f"{kind} file was empty after parsing"
                     continue
                 meta = {}
                 infos = sorted(Path(td).glob("*.info.json"))
                 if infos:
                     try:
-                        meta = json.loads(infos[0].read_text(encoding="utf-8", errors="replace"))
+                        meta = json.loads(infos[0].read_text(encoding="utf-8"))
                     except Exception:
                         meta = {}
                 title = meta.get("title") or video_id
                 channel = meta.get("channel") or meta.get("uploader") or ""
                 dur = meta.get("duration_string") or ""
-                header = [f"# {title}", f"- URL: {url}", f"- Source: yt-dlp ({caption_kind})"]
+                header = [f"# {title}", f"- URL: {url}", f"- Source: yt-dlp ({kind})"]
                 if channel:
                     header.append(f"- Channel: {channel}")
                 if dur:
                     header.append(f"- Duration: {dur}")
-                return "\n".join(header) + "\n\n" + body + "\n", f"yt-dlp ({caption_kind})"
-            last_err = (r.stderr or r.stdout or "").strip().splitlines()[-1:]
-        msg = last_err[0] if last_err else "no captions returned"
-        raise RuntimeError(f"yt-dlp failed: {msg}")
+                return "\n".join(header) + "\n\n" + body + "\n", f"yt-dlp ({kind})"
+            lines = (r.stderr or r.stdout or "").strip().splitlines()
+            if lines:
+                last_err = lines[-1]
+            if r.returncode != 0:
+                break  # network/auth/video-unavailable error will fail identically on auto-sub pass
+    raise RuntimeError(f"yt-dlp failed: {last_err}")
+
+
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
 
 
 def fetch_exa(video_id):
@@ -174,12 +243,12 @@ def fetch_exa(video_id):
             "User-Agent": "youtube-transcript-skill/1.0",
         },
     )
+    opener = urllib.request.build_opener(_NoRedirect)
     try:
-        with urllib.request.urlopen(req, timeout=30) as r:
+        with opener.open(req, timeout=30) as r:
             d = json.load(r)
     except urllib.error.HTTPError as e:
-        detail = (e.read() or b"")[:200].decode("utf-8", "ignore")
-        raise RuntimeError(f"Exa HTTP {e.code}: {detail}")
+        raise RuntimeError(f"Exa HTTP {e.code} ({e.reason})")
     except Exception as e:
         raise RuntimeError(f"Exa request failed: {e}")
     results = d.get("results") or []
@@ -206,27 +275,29 @@ def fetch_transcript(url_or_id, source="auto", lang="en"):
     raise RuntimeError(" | ".join(errors))
 
 
-def main():
+def main(argv=None):
     ap = argparse.ArgumentParser(description="Fetch a YouTube transcript as Markdown (yt-dlp + Exa fallback).")
     ap.add_argument("video", help="YouTube URL or 11-char video ID")
     ap.add_argument("-o", "--out", help="Output markdown path (default: transcript_<videoId>.md)")
     ap.add_argument("--source", choices=("auto", "yt-dlp", "exa"), default="auto")
     ap.add_argument("--lang", default="en", help="Preferred subtitle language for yt-dlp (default: en)")
     ap.add_argument("--stdout", action="store_true", help="Print transcript to stdout instead of writing a file")
-    args = ap.parse_args()
+    args = ap.parse_args(argv)
     try:
         vid, md, label = fetch_transcript(args.video, source=args.source, lang=args.lang)
+        if args.stdout:
+            sys.stdout.write(md)
+            return 0
+        out_path = Path(args.out) if args.out else Path(f"transcript_{vid}.md")
+        out_path.parent.mkdir(parents=True, exist_ok=True)
+        with open(out_path, "w", encoding="utf-8", newline="\n") as f:
+            f.write(md)
+        print(f"Saved {out_path} ({len(md)} chars, source: {label})")
+        return 0
     except Exception as e:
         print(f"youtube-transcript: {e}", file=sys.stderr)
-        sys.exit(1)
-    if args.stdout:
-        sys.stdout.write(md)
-        return
-    out_path = Path(args.out) if args.out else Path(f"transcript_{vid}.md")
-    out_path.parent.mkdir(parents=True, exist_ok=True)
-    out_path.write_text(md, encoding="utf-8", newline="\n")
-    print(f"Saved {out_path} ({len(md)} chars, source: {label})")
+        return 1
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())
