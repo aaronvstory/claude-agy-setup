@@ -61,6 +61,7 @@ Each skill also becomes a `/name` command in agy. Rows marked "not in public rep
 | `vercel-react-best-practices` | React and Next.js performance optimization guidelines from Vercel Engineering. This skill should be used when writing, reviewing, or refactoring React/Next.j... | - | vercel-labs/agent-skills |
 | `wintuneup` | Full read-only Windows PC scan (performance, memory, startup, tasks, security, network, disk) with an HTML report; applies only picked fixes. | Windows only | copied as-is |
 | `writing-clearly-and-concisely` | Use when writing prose humans will read—documentation, commit messages, error messages, explanations, reports, or UI text. Applies Strunk's timeless rules fo... | - | softaworks/agent-toolkit |
+| `youtube-transcript` | Fetch the full transcript of any YouTube video via `yt-dlp` (with `[mm:ss]` timestamps) with automatic Exa `/contents` fallback, saved as clean Markdown. | `yt-dlp` and/or `EXA_API_KEY` | copied as-is |
 
 ## Agent, hooks, scripts, statusline
 
@@ -118,7 +119,7 @@ See `claude/mcp-servers.example.json`.
 
 | Server | What | Needs |
 |---|---|---|
-| `exa` | Web search and page fetch | Exa API key (exa.ai) |
+| `exa` | Web search and page fetch (hosted MCP: `https://mcp.exa.ai/mcp?tools=web_search_exa,web_fetch_exa,get_code_context_exa`, or local `npx -y exa-mcp-server`). | Exa API key (exa.ai) |
 | `sharp-search` | Local web search and Markdown page fetch without a browser (~235 MB RAM, 2 tools: `search` and `fetch`, `github.com/belluxx/sharp-search`). Pre-pull first: `docker pull ghcr.io/belluxx/sharp-search-mcp`. Claude Code: `claude mcp add -s user sharp-search -- docker run -i --rm --init --read-only --tmpfs /tmp --cap-drop ALL --security-opt no-new-privileges --memory 512m ghcr.io/belluxx/sharp-search-mcp`. agy: `agy mcp add sharp-search -- docker run -i --rm --init --read-only --tmpfs /tmp --cap-drop ALL --security-opt no-new-privileges --memory 512m ghcr.io/belluxx/sharp-search-mcp`. | Running Docker daemon (Docker Desktop on Windows, OrbStack or Docker Desktop on macOS); no API key. Keep disabled on machines without a running Docker daemon or sessions fail to connect on start. |
 | `rea` | Reverse-engineering toolkit (207 tools) behind the `reverse-engineer-anything` skill. Claude Code: `npx -y rea-agents@6.5.0 setup --client claude_code --yes` (registers the server and installs the skill; run it once per `CLAUDE_CONFIG_DIR` profile). agy: `agy mcp add rea <same command>`, not `--client antigravity` (that adds a second skill copy in `~/.gemini/config/skills`). Check: `npx -y rea-agents@6.5.0 doctor --client claude_code --json`. | Node. Engines are separate: JADX (Android, needs a JDK), Ghidra 12.1.x with a 64-bit JDK 21+ (native binaries; REA 6.5.0 rejects Ghidra 12.2, so install 12.1.4 next to it and point `GHIDRA_INSTALL_DIR` at it), IDA optional. |
 
