@@ -64,6 +64,7 @@ check "big --diff passes hunk check" 6 "request failed" -- \
 # the wrapper actually hands to python from a bash -x trace. No API call: the endpoint is dead.
 check "non-glm model retries only its own hosts" 6 "GLM_OR_RETRY_POOL=deepseek,deepinfra" --   env GLM_BASE_URL="$DEAD" bash -x "$G" -C "$TMP" -m deepseek/deepseek-v4.1-flash-1214       --provider deepseek,deepinfra --file tiny.py -o /dev/null x
 check "legacy deepseek-v4.1-flash upgrades to 1214" 6 "openrouter (deepseek/deepseek-v4.1-flash-1214)" --   env GLM_BASE_URL="$DEAD" bash "$G" -C "$TMP" -m deepseek/deepseek-v4.1-flash --file tiny.py -o /dev/null x
+check "deepseek default pool and explicit --sort honoured" 6 "GLM_OR_SORT=price" --   env GLM_BASE_URL="$DEAD" bash -x "$G" -C "$TMP" -m deepseek/deepseek-v4.1-flash-1214 --sort price --file tiny.py -o /dev/null x
 
 # The dedicated key FILE must beat the generic OPENROUTER_API_KEY env var. A machine-level copy
 # of that env var once held a different key with a spend limit, and it silently won for six days.

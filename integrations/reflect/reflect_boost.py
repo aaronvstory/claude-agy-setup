@@ -15,14 +15,13 @@ import sys
 from pathlib import Path
 
 STRONG = [  # a correction no matter how it is phrased
-    ("told-before", r"\bi (told|asked|said)( to)? (u|you)\b|\bi (already )?(said|told)\b.{0,40}\b(before|already|many times|times|again)\b|\bthought i told\b|\bhow many times\b|\bi (said|asked) (this|that|it) (before|already)\b|\b(like|as) i (already )?(said|told|mentioned)\b"),
+    ("told-before", r"\bi (told|asked|said)( to)? (u|you)\b|\bi (already )?(said|told)\b.{0,40}\b(before|already|many times|times|again)\b|\bthought i told\b|\bhow many times\b|\bi (said|asked) (this|that|it) (before|already)\b|\blike i (already )?(said|told)\b"),
     ("dont-keep", r"\b(dont|don'?t|do not|stop|quit) (keep(ing)?|always) \w+|\bstop (\w+ing)\b"),
-    ("dont-ever", r"\b(dont|don'?t|do not) ever\b|\bnever ever\b|\bshould never\b|\b(never|can'?t|cannot) happen\b|\bnever (?!mind\b|said\b|told\b|thought\b|came\b)[^.!?;,\n]{0,25}\bagain\b"),
+    ("dont-ever", r"\b(dont|don'?t|do not) ever\b|\bnever ever\b|\bshould never happen\b|\b(never|can'?t|cannot) happen again\b|\bnever (?!mind\b|said\b|told\b|thought\b|came\b)[^.!?;,\n]{0,25}\bagain\b"),
     ("you-forgot", r"\b(u|you) (forgot|missed|ignored|skipped|didn'?t|did not|keep forgetting)\b"),
     ("from-now-on", r"\b(from now on|going forward|in (the )?future|next time|every time|each time)\b"),
     ("why-again", r"\bwhy (do|does|did|r|are|is) (u|you|it|we)\b.{0,40}\b(keep|keeps|keeping|again|still)\b"),
     ("why-instead", r"\bwhy (r|are|do|did) (we|u|you)\b.{0,60}\binstead of\b"),
-    ("clarify-rule", r"\b(is|was) meant (for|to)\b.{0,50}\b(not|only|via|talking about|instead)\b|\bi meant\b.{0,50}\b(not|instead|only|via)\b"),
     ("keeps-happening", r"\bkeeps? (happening|breaking|failing|opening|messing up|reverting|falling back)\b"),
     ("frustrated", r"\b(omfg|wtf|ffs|smh)\b"),
 ]
@@ -31,8 +30,9 @@ WEAK = [  # a rule only when it is a statement, not a question
     ("must-be", r"\b(must|needs? to|should|has to|have to) (be|stay|go|run|use|update|switch|change|always|never)\b.{0,60}\b(everywhere|always|never|every|all|both|mac|win|windows|harnesses|repo|default)\b"),
     ("make-sure", r"\b(make sure|be sure to|remember to)\b.{0,60}\b(every|all|both|mac|windows|pc|always|never|again|same|before calling|clean|overall|everywhere|default)\b"),
     ("dont-do", r"(?:^|[.!,;]\s*|\b(?:u|you|we|pls|please|also|and|just|no)\s+)(?:dont|don'?t|do not|shouldn'?t|should not)\s+(?!(?:really|actually|quite|even|honestly|personally|ever)\s+)?(?!(?:know|think|care|mind|need|have|want|see|get|mean|remember|understand|worry|hesitate|feel|happen)\b)\w+"),
-    ("switch-all", r"\b(switch to|not use|stop using|instead of)\b.{0,50}\b(everywhere|throughout|by default|in (the )?gauntlet|for all (repos|projects|sessions|machines)|cheaper|faster)\b"),
-    ("rather-want", r"\b(i'?d|i) (kinda |kind of )?rather\b"),
+    ("clarify-rule", r"\bi meant\b.{0,50}\b(not|instead|only|via)\b|\b(rule|directive|not allowed|limit)\b.{0,35}\b(is|was) meant (for|to)\b"),
+    ("switch-all", r"\b(switch to|not use|stop using)\b.{0,50}\b(everywhere|throughout|by default|in (the )?gauntlet|for all (repos|projects|sessions|machines))\b"),
+    ("rather-want", r"\b(i'?d|i) (kinda |kind of )?rather (have|use|keep|run|do)\b"),
     ("recurring", r"\b(happen(s|ed|ing)?|broke(n)?|fail(s|ed|ing)?) again\b|\brecurring (issue|bug|problem)\b"),
 ]
 MAX_LEN = 600  # long pastes are not corrections (claude-reflect uses a similar cap)
