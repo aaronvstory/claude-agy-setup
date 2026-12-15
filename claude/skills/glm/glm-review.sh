@@ -54,7 +54,8 @@ STALL="${GLM_STALL:-180}" ; BUDGET="${GLM_BUDGET:-0}"
 TTFB="${GLM_TTFB:-60}" ; ATTEMPTS="${GLM_OR_ATTEMPTS:-3}"
 MAXTOK="${GLM_MAX_TOKENS:-32000}"   # completion budget, reasoning included
 REPO="$PWD" ; OUT="" ; DIFF="" ; PROMPT="" ; PROMPT_FILE=""
-PROVIDER_SET=0   # did the caller name hosts explicitly?
+PROVIDER_SET=0 ; [[ -n "${GLM_OR_PROVIDERS:-}" ]] && PROVIDER_SET=1
+SORT_SET=0     ; [[ -n "${GLM_OR_SORT:-}" ]] && SORT_SET=1
 FILES=()
 while [[ $# -gt 0 ]]; do
   case "$1" in
@@ -64,7 +65,7 @@ while [[ $# -gt 0 ]]; do
     --effort)         EFFORT="$2";      shift 2 ;;
     -b|--backend)     BACKEND="$2";     shift 2 ;;
     --provider)       OR_PROVIDERS="$2"; BACKEND="openrouter"; PROVIDER_SET=1; shift 2 ;;
-    --sort)           OR_SORT="$2";     BACKEND="openrouter"; shift 2 ;;
+    --sort)           OR_SORT="$2";     BACKEND="openrouter"; SORT_SET=1; shift 2 ;;
     --fast)           OR_PROVIDERS="$FAST_POOL";  BACKEND="openrouter"; PROVIDER_SET=1; shift ;;
     --cheap)          OR_PROVIDERS="$CHEAP_POOL"; BACKEND="openrouter"; PROVIDER_SET=1; shift ;;
     --no-fallback)    OR_FALLBACK=0;    shift ;;
@@ -89,6 +90,10 @@ case "$BACKEND" in
   apikeyfun)
     BASE="${GLM_BASE_URL:-https://api.apikey.fun/v1}"
     MODEL="${MODEL:-${GLM_REVIEW_MODEL:-glm-5.4}}"
+    case "$MODEL" in
+      deepseek-flash|deepseek-v4.1-flash|deepseek-v4.1-flash-1017|deepseek/deepseek-v4.1-flash|deepseek/deepseek-v4.1-flash-1017|deepseek/deepseek-v4.1-flash-1214)
+        MODEL="deepseek-v4.1-flash-1214" ;;
+    esac
     KEY_FILE="${GLM_KEY_FILE:-$HOME/.config/glm/apikey}"
     KEY_ENV="GLM_API_KEY" ;;
   openrouter|or)
@@ -96,6 +101,10 @@ case "$BACKEND" in
     BASE="${GLM_BASE_URL:-https://openrouter.ai/api/v1}"
     # Same model, different slug namespace.
     MODEL="${MODEL:-${GLM_REVIEW_MODEL:-z-ai/glm-5.4}}"
+    case "$MODEL" in
+      deepseek-flash|deepseek-v4.1-flash|deepseek-v4.1-flash-1017|deepseek-v4.1-flash-1214|deepseek/deepseek-v4.1-flash|deepseek/deepseek-v4.1-flash-1017)
+        MODEL="deepseek/deepseek-v4.1-flash-1214" ;;
+    esac
     KEY_FILE="${GLM_KEY_FILE:-$HOME/.config/glm/openrouter.key}"
     KEY_ENV="OPENROUTER_API_KEY" ;;
   gemini)
@@ -118,7 +127,13 @@ esac
 # ask OpenRouter for a combination that cannot exist, and every request would fail. Drop the pins
 # for a non-z-ai model unless the caller named hosts on purpose.
 if [[ "$BACKEND" == openrouter && -n "$MODEL" && "$MODEL" != z-ai/* ]]; then
-  [[ "$PROVIDER_SET" == 0 ]] && { OR_PROVIDERS="" ; OR_SORT="" ; }
+  if [[ "$MODEL" == "deepseek/deepseek-v4.1-flash-1214" ]]; then
+    [[ "$PROVIDER_SET" == 0 ]] && OR_PROVIDERS="deepseek,deepinfra,fireworks,modal"
+    [[ "$SORT_SET" == 0 ]] && OR_SORT="throughput"
+  else
+    [[ "$PROVIDER_SET" == 0 ]] && OR_PROVIDERS=""
+    [[ "$SORT_SET" == 0 ]] && OR_SORT=""
+  fi
   # The default retry pool is ALSO a glm host list. Without this, a retry for another model pins
   # a glm host (baseten, makora...) that does not serve it, and the retry cannot succeed.
   # For a non-glm model, retry only inside the hosts named for that model.

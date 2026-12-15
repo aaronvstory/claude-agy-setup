@@ -43,6 +43,15 @@ assert boost.detect("Don't lock out on a single try when unlocking") != ""
 assert boost.detect("some note\nDon't lock out on a single try") != ""
 assert boost.detect("switch to glm-5.4 everywhere in gauntlet") != ""
 assert boost.detect("this is a recurring issue on boot") != ""
+assert boost.detect("like i said don't let anyone bypass the guard") != ""
+assert boost.detect("why r we running all that on openrouter instead of apikey fun") != ""
+assert boost.detect("the opus rule is meant for official anthropic apis not agy") != ""
+assert boost.detect("is this flag meant to only work on mac?") == "", "question should not trigger clarify-rule"
+assert boost.detect("that can't happen because the lock is held") == "", "ordinary explanation should not trigger dont-ever"
+assert boost.detect("opening in a generic window should never happen") != ""
+assert boost.detect("this keeps happening whenever I plug in the drive") != ""
+assert boost.detect("we need to update deepseek everywhere on mac and windows") != ""
+assert boost.detect("I'd rather have one script that handles everything") != ""
 assert boost.detect("<task-notification>remember this</task-notification>") == ""
 
 # 2. harvester extracts only real createdBy=='user' prompts and skips delegated/subagent/slash/noise.
@@ -139,5 +148,18 @@ with tempfile.TemporaryDirectory() as tmp:
         assert res_dedup["matched"] == 2 and res_dedup["queued"] == 1, res_dedup
     finally:
         harvester.load_reflect_utils = orig_loader
+
+    # Verify --dump-recent returns all clean human prompts, redacts secrets/paths, keeps tail, and advances watermark.
+    rstate = tmp / "review.state"
+    d1 = harvester.dump_recent(db, rstate, since_hours=24, backfill=True, dry_run=True)
+    assert d1["count"] == 2 and not rstate.exists(), d1
+    d2 = harvester.dump_recent(db, rstate, since_hours=24, backfill=True, dry_run=False)
+    assert d2["count"] == 2 and rstate.exists(), d2
+    d3 = harvester.dump_recent(db, rstate, since_hours=24, backfill=False, dry_run=False)
+    assert d3["count"] == 0, d3
+    redacted = harvester.redact_text("key sk-1234567890abcdef1234 mail a@b.com path /Users/alice/foo")
+    assert "sk-1234" not in redacted and "a@b.com" not in redacted and "alice" not in redacted, redacted
+    clipped = harvester.clip_head_tail("intro " + ("x" * 200) + " always run tests", 80)
+    assert "always run tests" in clipped and len(clipped) <= 80, clipped
 
 print("t3-reflect-harvest.test.py: ok")

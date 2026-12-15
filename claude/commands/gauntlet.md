@@ -48,8 +48,8 @@ agy reads this file as its `/gauntlet` skill, but it has no `Task` subagent and 
 2. **`/glm` review** — run Zhipu GLM (1M context) on the same diff for a
    second opinion from a second model family. Read-only by construction: it is a single
    chat completion with the diff embedded, so it cannot touch the branch.
-3. **`/deepseek` review** — run DeepSeek V4.1 Flash (1M context) on the same diff
-   for a third family. Same wrapper, pinned to `deepseek,novita,deepinfra`.
+3. **`/deepseek` review** — run DeepSeek V4.1 Flash 1214 (1M context) on the same diff
+   for a third family. Same wrapper, pinned to `deepseek,deepinfra,fireworks,modal`.
 4. **`/gemini` review**: Gemini 4 Neon at high effort on the same diff, a fourth family.
    Same wrapper, `-b gemini`, which runs `agy -p` on the Google sign-in. No API key, no credits.
 5. *(optional bonus)* if a PR exists, glance at bot checks/comments — non-blocking.
@@ -128,24 +128,24 @@ genuinely busy — retrying in a minute is the correct move; a longer stall neve
 default, so pass NO `-m`. On apikey.fun (`-b apikeyfun`), it is $0.60 / 1M input, $2.10 / 1M output,
 $0.15 / 1M cache read (vs Zhipu/OpenRouter list $1.40 / $4.40 / $0.26). Background it and read the file.
 
-**(c) /deepseek review — the third family.** DeepSeek `deepseek-v4.1-flash`
-through the SAME wrapper:
+**(c) /deepseek review — the third family.** DeepSeek `deepseek/deepseek-v4.1-flash-1214`
+(Dec 14, 2026 release, 1M context; never legacy `deepseek-v4.1-flash`) through the SAME wrapper:
 
 ```bash
 bash ~/.claude/skills/glm/glm-review.sh -C "$(git rev-parse --show-toplevel)" \
-  -m deepseek/deepseek-v4.1-flash --provider deepseek,novita,deepinfra \
+  -m deepseek/deepseek-v4.1-flash-1214 --provider deepseek,deepinfra,fireworks,modal \
   --effort high --max-tokens 96000 --diff main...HEAD -o "$SCRATCH/deepseek_review.txt" \
   "Review this diff for correctness, regressions, security and missing tests.
    Return ONLY actionable findings ranked CRITICAL/HIGH/MEDIUM/LOW, each with
    file:line, a concrete failure scenario, and the fix."
 ```
 
-Hosts: `deepseek,novita,deepinfra`.
-- DeepSeek's own host is the cheapest: $0.15 in, $0.60 out per million tokens.
-- It counts as a host that can train on prompts.
+Hosts: `deepseek,deepinfra,fireworks,modal` (`novita` does not serve `1214`).
+- DeepSeek's own host is $0.15 in, $0.60 out per million tokens; DeepInfra is $0.098/$0.294.
+- DeepSeek's own host counts as a host that can train on prompts.
   The account privacy setting excludes such hosts unless you allow them at
   `openrouter.ai/settings/privacy`.
-- While it is excluded, OpenRouter serves the leg from Novita or DeepInfra.
+- While it is excluded, OpenRouter serves the leg from DeepInfra, Fireworks, or Modal.
   A retry pinned to the excluded host skips to the next host.
   So this command works with the setting on or off.
 - Skip Venice. Its status was degraded on 2026-09-10 (`-5`, 77% uptime).
@@ -193,7 +193,7 @@ Medium diff: 62 KB, 9 files, 841 changed lines. All legs run in parallel.
 |---|---|---|---|
 | code-reviewer subagent | — | $0 (Max plan quota) | — |
 | glm-5.4 (apikey.fun, 30 KB diff) | 266s | $0.332 credit (~$0.033 real) | 10 |
-| deepseek-v4.1-flash, high, 96k | 107s | $0.017 | 13 |
+| deepseek-v4.1-flash-1214, high, 96k | 107s | $0.017 | 13 |
 | **total** | **~6 min** (slowest leg) | **~$0.10** | |
 
 - Codex used to be about 85% of the cost ($0.65 of apikey.fun balance for this

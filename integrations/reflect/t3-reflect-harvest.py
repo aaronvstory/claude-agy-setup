@@ -19,6 +19,7 @@ import argparse
 import importlib.util
 import json
 import os
+import re
 import sqlite3
 import subprocess
 import sys
@@ -28,6 +29,7 @@ from pathlib import Path
 HOME = Path.home()
 DEFAULT_DB = HOME / ".t3" / "userdata" / "statev2.sqlite"
 DEFAULT_STATE = HOME / ".claude" / "t3-reflect-harvest.state"
+DEFAULT_REVIEW_STATE = HOME / ".claude" / "t3-reflect-review.state"
 MAX_SEEN = 500
 
 
@@ -260,17 +262,125 @@ def harvest(db_path, state_path, since_hours=168, backfill=False, dry_run=False,
     return {"scanned": scanned, "matched": matched, "queued": queued, "failed": failed}
 
 
+REDACT_PATTERNS = [
+    (re.compile(r"\b(?:sk-[A-Za-z0-9_-]{16,}|gh[pousr]_[A-Za-z0-9]{20,}|AKIA[0-9A-Z]{16})\b"), "[REDACTED_KEY]"),
+    (re.compile(r"\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b"), "[REDACTED_EMAIL]"),
+    (re.compile(r"(?:/Users/|/home/|C:\\Users\\|C:/Users/)[^/\s\\\"']+"), "~"),
+]
+FALLBACK_NOISE = re.compile(
+    r"\s*(Below is a conversation log|Here is a note offered by a side agent|<task-notification>"
+    r"|<cross-session-message|Another Claude session sent a message|This session is being continued"
+    r"|\[Artifact comment|Caveat: The messages below|<command-(name|message)>|<local-command)",
+    re.I,
+)
+
+
+def redact_text(text):
+    out = text
+    for rx, repl in REDACT_PATTERNS:
+        out = rx.sub(repl, out)
+    return out
+
+
+def clip_head_tail(text, max_chars):
+    max_chars = max(40, int(max_chars))
+    if len(text) <= max_chars:
+        return text
+    marker = " ... "
+    budget = max_chars - len(marker)
+    head = budget // 3
+    tail = budget - head
+    return text[:head].rstrip() + marker + text[-tail:].lstrip()
+
+
+def dump_recent(db_path, state_path, since_hours=12, backfill=False, dry_run=False, include_claude=True, max_prompts=120, max_chars=400, commit=True):
+    """Return all clean human prompts since the review watermark, grouped by canonical repo root.
+
+    Designed for LLM-driven Auto-Reflect cycles so subtle durable preferences, rule clarifications,
+    and recurring pitfalls are reviewed directly by the model instead of dropped by regex pre-filters.
+    """
+    if not db_path.is_file():
+        return {"count": 0, "deferred": 0, "groups": {}, "reason": "no_db", "_pending_state": None}
+    since_ts, seen_list = load_state(state_path, since_hours, backfill)
+    seen = set(seen_list)
+    rows = fetch_user_prompts(db_path, since_ts, include_claude=include_claude)
+    boost = load_boost_module()
+
+    ws_cache = {}
+    groups = {}
+    kept = 0
+    deferred = 0
+    newest_ts = since_ts
+    for row in rows:
+        if row["id"] in seen:
+            continue
+        text = row["text"]
+        if (boost and boost.is_noise(text)) or (not boost and FALLBACK_NOISE.match(text)):
+            seen.add(row["id"])
+            seen_list.append(row["id"])
+            if row["created_at"] > newest_ts:
+                newest_ts = row["created_at"]
+            continue
+        if kept >= max_prompts:
+            deferred += 1
+            continue
+        raw_ws = row["workspace"]
+        if raw_ws not in ws_cache:
+            ws_cache[raw_ws] = canonical_repo_root(raw_ws)
+        ws = ws_cache[raw_ws]
+        one_line = clip_head_tail(redact_text(" ".join(text.splitlines()).strip()), max_chars)
+        groups.setdefault(ws, []).append({
+            "ts": row["created_at"][:16],
+            "provider": row["provider"],
+            "text": one_line,
+        })
+        seen.add(row["id"])
+        seen_list.append(row["id"])
+        if row["created_at"] > newest_ts:
+            newest_ts = row["created_at"]
+        kept += 1
+
+    pending = (state_path, newest_ts, seen_list) if (not dry_run and rows) else None
+    if commit and pending:
+        save_state(*pending)
+    return {"count": kept, "deferred": deferred, "groups": groups, "_pending_state": pending}
+
+
 def main():
     ap = argparse.ArgumentParser(description="Harvest T3 Code user corrections into claude-reflect queues.")
     ap.add_argument("--db", type=Path, default=DEFAULT_DB)
     ap.add_argument("--state", type=Path, default=DEFAULT_STATE)
-    ap.add_argument("--since-hours", type=int, default=168)
+    ap.add_argument("--review-state", type=Path, default=DEFAULT_REVIEW_STATE)
+    ap.add_argument("--since-hours", type=int, default=None)
     ap.add_argument("--backfill", action="store_true")
     ap.add_argument("--skip-claude", action="store_true", help="Skip claudeAgent threads (default scans all providers and deduplicates).")
     ap.add_argument("--include-claude", action="store_false", dest="skip_claude", help=argparse.SUPPRESS)
+    ap.add_argument("--dump-recent", action="store_true", help="Print all clean human prompts since the review watermark, grouped by repo, for LLM review.")
+    ap.add_argument("--max-prompts", type=int, default=120)
+    ap.add_argument("--max-chars", type=int, default=400)
     ap.add_argument("--dry-run", action="store_true")
     args = ap.parse_args()
-    res = harvest(args.db, args.state, args.since_hours, args.backfill, args.dry_run, include_claude=not args.skip_claude)
+    if args.dump_recent:
+        since_hours = args.since_hours if args.since_hours is not None else 12
+        res = dump_recent(
+            args.db, args.review_state, since_hours, args.backfill, args.dry_run,
+            include_claude=not args.skip_claude, max_prompts=args.max_prompts, max_chars=args.max_chars,
+            commit=False,
+        )
+        cap_note = f" (capped at {args.max_prompts}, {res['deferred']} deferred)" if res["deferred"] else ""
+        print(f"t3-reflect-recent: {res['count']} human prompts across {len(res['groups'])} repos{cap_note}")
+        home_resolved = str(HOME.resolve())
+        for ws, items in sorted(res["groups"].items()):
+            label = "(no-repo)" if str(Path(ws).resolve()) == home_resolved else Path(ws).name
+            print(f"\n### {label} ({len(items)})")
+            for it in items:
+                print(f"- [{it['ts']} {it['provider']}] {it['text']}")
+        sys.stdout.flush()
+        if res.get("_pending_state"):
+            save_state(*res["_pending_state"])
+        return
+    since_hours = args.since_hours if args.since_hours is not None else 168
+    res = harvest(args.db, args.state, since_hours, args.backfill, args.dry_run, include_claude=not args.skip_claude)
     print(f"t3-reflect-harvest: scanned {res['scanned']} prompts, matched {res['matched']}, queued {res['queued']}")
 
 
