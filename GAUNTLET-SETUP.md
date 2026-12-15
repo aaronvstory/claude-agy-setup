@@ -7,7 +7,7 @@ find:
 |---|---|---|---|
 | code-reviewer | Claude | a Claude Code subagent (`claude/agents/code-reviewer.md`) | your Claude plan, nothing else |
 | `/glm` | Zhipu GLM-5.4 | `claude/skills/glm/glm-review.sh` | OpenRouter (default) **or** apikey.fun key |
-| `/deepseek` | DeepSeek V4.1 Flash | the same wrapper, `-m deepseek/deepseek-v4.1-flash` | OpenRouter key |
+| `/deepseek` | DeepSeek V4.1 Flash 1214 | the same wrapper, `-m deepseek/deepseek-v4.1-flash-1214` | OpenRouter or apikey.fun key |
 | `/gemini` | Gemini 4 Neon, high | the same wrapper, `-b gemini` (runs `agy -p`) | agy signed in with Google (AI Pro/Ultra plan) |
 
 The wrapper sends one HTTPS request per review (no agent loop) and has no write access to your repo.
@@ -76,7 +76,7 @@ friend's choice.
 cd "$(mktemp -d)" && git init -q && printf 'def add(a, b):\n    return a - b\n' > m.py && git add m.py && git commit -qm init
 printf 'def add(a, b):\n    return a - b  # TODO\n\ndef div(a, b):\n    return a / b\n' > m.py
 bash ~/.claude/skills/glm/glm-review.sh --diff HEAD "Review this diff for bugs."                        # glm
-bash ~/.claude/skills/glm/glm-review.sh -m deepseek/deepseek-v4.1-flash --provider deepseek,novita,deepinfra --effort high --diff HEAD "Review this diff for bugs."
+bash ~/.claude/skills/glm/glm-review.sh -m deepseek/deepseek-v4.1-flash-1214 --provider deepseek,deepinfra,fireworks,modal --effort high --diff HEAD "Review this diff for bugs."
 bash ~/.claude/skills/glm/glm-review.sh -b gemini --effort high --diff HEAD "Review this diff for bugs." # needs agy signed in
 ```
 

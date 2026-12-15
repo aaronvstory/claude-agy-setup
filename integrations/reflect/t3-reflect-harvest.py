@@ -28,6 +28,7 @@ from pathlib import Path
 HOME = Path.home()
 DEFAULT_DB = HOME / ".t3" / "userdata" / "statev2.sqlite"
 DEFAULT_STATE = HOME / ".claude" / "t3-reflect-harvest.state"
+DEFAULT_REVIEW_STATE = HOME / ".claude" / "t3-reflect-review.state"
 MAX_SEEN = 500
 
 
@@ -260,16 +261,83 @@ def harvest(db_path, state_path, since_hours=168, backfill=False, dry_run=False,
     return {"scanned": scanned, "matched": matched, "queued": queued, "failed": failed}
 
 
+def dump_recent(db_path, state_path, since_hours=12, backfill=False, dry_run=False, include_claude=True, max_prompts=120, max_chars=400):
+    """Return all clean human prompts since the review watermark, grouped by canonical repo root.
+
+    Designed for LLM-driven Auto-Reflect cycles so subtle durable preferences, rule clarifications,
+    and recurring pitfalls are reviewed directly by the model instead of dropped by regex pre-filters.
+    """
+    if not db_path.is_file():
+        return {"count": 0, "groups": {}, "reason": "no_db"}
+    since_ts, seen_list = load_state(state_path, since_hours, backfill)
+    seen = set(seen_list)
+    rows = fetch_user_prompts(db_path, since_ts, include_claude=include_claude)
+    boost = load_boost_module()
+
+    ws_cache = {}
+    groups = {}
+    kept = 0
+    newest_ts = since_ts
+    for row in rows:
+        if row["id"] in seen:
+            continue
+        text = row["text"]
+        if boost and boost.is_noise(text):
+            seen.add(row["id"])
+            seen_list.append(row["id"])
+            if row["created_at"] > newest_ts:
+                newest_ts = row["created_at"]
+            continue
+        raw_ws = row["workspace"]
+        if raw_ws not in ws_cache:
+            ws_cache[raw_ws] = canonical_repo_root(raw_ws)
+        ws = ws_cache[raw_ws]
+        one_line = " ".join(text.splitlines()).strip()
+        if len(one_line) > max_chars:
+            one_line = one_line[: max_chars - 3].rstrip() + "..."
+        groups.setdefault(ws, []).append({
+            "ts": row["created_at"][:16],
+            "provider": row["provider"],
+            "text": one_line,
+        })
+        seen.add(row["id"])
+        seen_list.append(row["id"])
+        if row["created_at"] > newest_ts:
+            newest_ts = row["created_at"]
+        kept += 1
+        if kept >= max_prompts:
+            break
+
+    if not dry_run and rows:
+        save_state(state_path, newest_ts, seen_list)
+    return {"count": kept, "groups": groups}
+
+
 def main():
     ap = argparse.ArgumentParser(description="Harvest T3 Code user corrections into claude-reflect queues.")
     ap.add_argument("--db", type=Path, default=DEFAULT_DB)
     ap.add_argument("--state", type=Path, default=DEFAULT_STATE)
+    ap.add_argument("--review-state", type=Path, default=DEFAULT_REVIEW_STATE)
     ap.add_argument("--since-hours", type=int, default=168)
     ap.add_argument("--backfill", action="store_true")
     ap.add_argument("--skip-claude", action="store_true", help="Skip claudeAgent threads (default scans all providers and deduplicates).")
     ap.add_argument("--include-claude", action="store_false", dest="skip_claude", help=argparse.SUPPRESS)
+    ap.add_argument("--dump-recent", action="store_true", help="Print all clean human prompts since the review watermark, grouped by repo, for LLM review.")
+    ap.add_argument("--max-prompts", type=int, default=120)
+    ap.add_argument("--max-chars", type=int, default=400)
     ap.add_argument("--dry-run", action="store_true")
     args = ap.parse_args()
+    if args.dump_recent:
+        res = dump_recent(
+            args.db, args.review_state, args.since_hours, args.backfill, args.dry_run,
+            include_claude=not args.skip_claude, max_prompts=args.max_prompts, max_chars=args.max_chars,
+        )
+        print(f"t3-reflect-recent: {res['count']} human prompts across {len(res['groups'])} repos")
+        for ws, items in sorted(res["groups"].items()):
+            print(f"\n### {Path(ws).name} ({len(items)})")
+            for it in items:
+                print(f"- [{it['ts']} {it['provider']}] {it['text']}")
+        return
     res = harvest(args.db, args.state, args.since_hours, args.backfill, args.dry_run, include_claude=not args.skip_claude)
     print(f"t3-reflect-harvest: scanned {res['scanned']} prompts, matched {res['matched']}, queued {res['queued']}")
 

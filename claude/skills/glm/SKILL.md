@@ -156,8 +156,8 @@ them alongside another model requests a combination that cannot exist.
 ```bash
 bash ~/.claude/skills/glm/glm-review.sh -C <root> -m tencent/hy4-preview --diff main...HEAD \
   -o "$SCRATCH/hy4_review.txt" "<instruction>"
-bash ~/.claude/skills/glm/glm-review.sh -C <root> -m deepseek/deepseek-v4.1-flash \
-  --provider deepseek,novita,deepinfra --effort high --max-tokens 96000 --diff main...HEAD \
+bash ~/.claude/skills/glm/glm-review.sh -C <root> -m deepseek/deepseek-v4.1-flash-1214 \
+  --provider deepseek,deepinfra,fireworks,modal --effort high --max-tokens 96000 --diff main...HEAD \
   -o "$SCRATCH/deepseek_review.txt" "<instruction>"
 ```
 
@@ -167,8 +167,8 @@ The default retry pool is a glm host list. A retry from it cannot serve another 
 A pinned retry that hits a host the ACCOUNT excludes gets a 404 "0 endpoints".
 The wrapper skips to the next host. It used to end the run.
 
-`deepseek/deepseek-v4.1-flash` is the gauntlet's fifth leg.
-- Hosts: DeepSeek ($0.15 in, $0.60 out per million), Novita, DeepInfra.
+`deepseek/deepseek-v4.1-flash-1214` (Dec 14, 2026 release, 1M context) is the gauntlet's DeepSeek leg (legacy `deepseek/deepseek-v4.1-flash` is automatically upgraded to `-1214`).
+- Hosts: DeepSeek ($0.15 in, $0.60 out per million), DeepInfra ($0.098/$0.294), Fireworks, Modal. (`novita` does not serve `1214`.)
 - DeepSeek's own host is excluded while the privacy setting blocks hosts that train on prompts.
 - Skip Venice. It was degraded on 2026-09-10.
 - Effort `high`. On an 18 KB plan: 32s, 173 tok/s, $0.0089. `low` was 20s and $0.0061 but missed the top bug.

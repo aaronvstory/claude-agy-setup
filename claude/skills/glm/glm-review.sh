@@ -89,6 +89,10 @@ case "$BACKEND" in
   apikeyfun)
     BASE="${GLM_BASE_URL:-https://api.apikey.fun/v1}"
     MODEL="${MODEL:-${GLM_REVIEW_MODEL:-glm-5.4}}"
+    case "$MODEL" in
+      deepseek-flash|deepseek-v4.1-flash|deepseek-v4.1-flash-1017|deepseek/deepseek-v4.1-flash|deepseek/deepseek-v4.1-flash-1017|deepseek/deepseek-v4.1-flash-1214)
+        MODEL="deepseek-v4.1-flash-1214" ;;
+    esac
     KEY_FILE="${GLM_KEY_FILE:-$HOME/.config/glm/apikey}"
     KEY_ENV="GLM_API_KEY" ;;
   openrouter|or)
@@ -96,6 +100,10 @@ case "$BACKEND" in
     BASE="${GLM_BASE_URL:-https://openrouter.ai/api/v1}"
     # Same model, different slug namespace.
     MODEL="${MODEL:-${GLM_REVIEW_MODEL:-z-ai/glm-5.4}}"
+    case "$MODEL" in
+      deepseek-flash|deepseek-v4.1-flash|deepseek-v4.1-flash-1017|deepseek-v4.1-flash-1214|deepseek/deepseek-v4.1-flash|deepseek/deepseek-v4.1-flash-1017)
+        MODEL="deepseek/deepseek-v4.1-flash-1214" ;;
+    esac
     KEY_FILE="${GLM_KEY_FILE:-$HOME/.config/glm/openrouter.key}"
     KEY_ENV="OPENROUTER_API_KEY" ;;
   gemini)
@@ -118,7 +126,13 @@ esac
 # ask OpenRouter for a combination that cannot exist, and every request would fail. Drop the pins
 # for a non-z-ai model unless the caller named hosts on purpose.
 if [[ "$BACKEND" == openrouter && -n "$MODEL" && "$MODEL" != z-ai/* ]]; then
-  [[ "$PROVIDER_SET" == 0 ]] && { OR_PROVIDERS="" ; OR_SORT="" ; }
+  if [[ "$PROVIDER_SET" == 0 ]]; then
+    if [[ "$MODEL" == "deepseek/deepseek-v4.1-flash-1214" ]]; then
+      OR_PROVIDERS="deepseek,deepinfra,fireworks,modal" ; OR_SORT="throughput"
+    else
+      OR_PROVIDERS="" ; OR_SORT=""
+    fi
+  fi
   # The default retry pool is ALSO a glm host list. Without this, a retry for another model pins
   # a glm host (baseten, makora...) that does not serve it, and the retry cannot succeed.
   # For a non-glm model, retry only inside the hosts named for that model.
