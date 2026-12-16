@@ -54,8 +54,8 @@ STALL="${GLM_STALL:-180}" ; BUDGET="${GLM_BUDGET:-0}"
 TTFB="${GLM_TTFB:-60}" ; ATTEMPTS="${GLM_OR_ATTEMPTS:-3}"
 MAXTOK="${GLM_MAX_TOKENS:-32000}"   # completion budget, reasoning included
 REPO="$PWD" ; OUT="" ; DIFF="" ; PROMPT="" ; PROMPT_FILE=""
-PROVIDER_SET=0 ; [[ -n "${GLM_OR_PROVIDERS:-}" ]] && PROVIDER_SET=1
-SORT_SET=0     ; [[ -n "${GLM_OR_SORT:-}" ]] && SORT_SET=1
+PROVIDER_SET=0   # did the caller name hosts explicitly via CLI flags?
+SORT_SET=0       # did the caller set --sort explicitly via CLI flags?
 FILES=()
 while [[ $# -gt 0 ]]; do
   case "$1" in
@@ -90,8 +90,10 @@ case "$BACKEND" in
   apikeyfun)
     BASE="${GLM_BASE_URL:-https://api.apikey.fun/v1}"
     MODEL="${MODEL:-${GLM_REVIEW_MODEL:-glm-5.4}}"
-    case "$MODEL" in
-      deepseek-flash|deepseek-v4.1-flash|deepseek-v4.1-flash-1017|deepseek/deepseek-v4.1-flash|deepseek/deepseek-v4.1-flash-1017|deepseek/deepseek-v4.1-flash-1214)
+    MODEL_LOWER="$(printf '%s' "$MODEL" | tr '[:upper:]' '[:lower:]')"
+    MODEL_BASE="${MODEL_LOWER%%:*}"
+    case "$MODEL_BASE" in
+      deepseek-flash|deepseek-v4.1-flash|deepseek-v4.1-flash-1017|deepseek-v4.1-flash-1214|deepseek/deepseek-v4.1-flash|deepseek/deepseek-v4.1-flash-1017|deepseek/deepseek-v4.1-flash-1214)
         MODEL="deepseek-v4.1-flash-1214" ;;
     esac
     KEY_FILE="${GLM_KEY_FILE:-$HOME/.config/glm/apikey}"
@@ -101,9 +103,12 @@ case "$BACKEND" in
     BASE="${GLM_BASE_URL:-https://openrouter.ai/api/v1}"
     # Same model, different slug namespace.
     MODEL="${MODEL:-${GLM_REVIEW_MODEL:-z-ai/glm-5.4}}"
-    case "$MODEL" in
-      deepseek-flash|deepseek-v4.1-flash|deepseek-v4.1-flash-1017|deepseek-v4.1-flash-1214|deepseek/deepseek-v4.1-flash|deepseek/deepseek-v4.1-flash-1017)
-        MODEL="deepseek/deepseek-v4.1-flash-1214" ;;
+    MODEL_LOWER="$(printf '%s' "$MODEL" | tr '[:upper:]' '[:lower:]')"
+    MODEL_BASE="${MODEL_LOWER%%:*}"
+    MODEL_SUFFIX="${MODEL_LOWER#"$MODEL_BASE"}"
+    case "$MODEL_BASE" in
+      deepseek-flash|deepseek-v4.1-flash|deepseek-v4.1-flash-1017|deepseek-v4.1-flash-1214|deepseek/deepseek-v4.1-flash|deepseek/deepseek-v4.1-flash-1017|deepseek/deepseek-v4.1-flash-1214)
+        MODEL="deepseek/deepseek-v4.1-flash-1214${MODEL_SUFFIX}" ;;
     esac
     KEY_FILE="${GLM_KEY_FILE:-$HOME/.config/glm/openrouter.key}"
     KEY_ENV="OPENROUTER_API_KEY" ;;
@@ -126,8 +131,12 @@ esac
 # entirely - tencent/hy4-preview is served by exactly one (Tencent) - so pinning glm's pool would
 # ask OpenRouter for a combination that cannot exist, and every request would fail. Drop the pins
 # for a non-z-ai model unless the caller named hosts on purpose.
-if [[ "$BACKEND" == openrouter && -n "$MODEL" && "$MODEL" != z-ai/* ]]; then
-  if [[ "$MODEL" == "deepseek/deepseek-v4.1-flash-1214" ]]; then
+MODEL_LOWER="$(printf '%s' "$MODEL" | tr '[:upper:]' '[:lower:]')"
+MODEL_BASE="${MODEL_LOWER%%:*}"
+MODEL_SUFFIX="${MODEL_LOWER#"$MODEL_BASE"}"
+if [[ "$BACKEND" == openrouter && -n "$MODEL" && "$MODEL_BASE" != z-ai/* ]]; then
+  if [[ "$MODEL_BASE" == "deepseek/deepseek-v4.1-flash-1214" ]] && \
+     [[ -z "$MODEL_SUFFIX" || "$MODEL_SUFFIX" == ":nitro" || "$MODEL_SUFFIX" == ":floor" ]]; then
     [[ "$PROVIDER_SET" == 0 ]] && OR_PROVIDERS="deepseek,deepinfra,fireworks,modal"
     [[ "$SORT_SET" == 0 ]] && OR_SORT="throughput"
   else
