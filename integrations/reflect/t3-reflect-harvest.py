@@ -30,6 +30,7 @@ HOME = Path.home()
 DEFAULT_DB = HOME / ".t3" / "userdata" / "statev2.sqlite"
 DEFAULT_STATE = HOME / ".claude" / "t3-reflect-harvest.state"
 DEFAULT_REVIEW_STATE = HOME / ".claude" / "t3-reflect-review.state"
+DEFAULT_PII_TERMS = HOME / ".herenow" / "pii-terms.txt"
 MAX_SEEN = 500
 
 
@@ -263,9 +264,18 @@ def harvest(db_path, state_path, since_hours=168, backfill=False, dry_run=False,
 
 
 REDACT_PATTERNS = [
-    (re.compile(r"\b(?:sk-[A-Za-z0-9_-]{16,}|gh[pousr]_[A-Za-z0-9]{20,}|AKIA[0-9A-Z]{16})\b"), "[REDACTED_KEY]"),
-    (re.compile(r"\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b"), "[REDACTED_EMAIL]"),
-    (re.compile(r"(?:/Users/|/home/|C:\\Users\\|C:/Users/)[^/\s\\\"']+"), "~"),
+    (re.compile(
+        r"\b(?:sk-[A-Za-z0-9_-]{16,}|gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}"
+        r"|AKIA[0-9A-Z]{16}|AIza[A-Za-z0-9_-]{30,}|xox[abposr]-[A-Za-z0-9-]{10,})\b"
+    ), "[REDACTED_KEY]"),
+    (re.compile(r"\bBearer\s+[^\s\"']+", re.I), "Bearer [REDACTED_KEY]"),
+    (re.compile(r"(?<![A-Za-z0-9._%+-])[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b"), "[REDACTED_EMAIL]"),
+    (re.compile(r"(?:/Users/|/home/|[A-Za-z]:[\\/]Users[\\/])[^/\\\s\"']+", re.I), "~"),
+    (re.compile(r"(?<![A-Za-z0-9.-])[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.ts\.net\b", re.I), "[REDACTED_HOST]"),
+    (re.compile(
+        r"(?<![\d.])(?:100\.(?:6[4-9]|[7-9]\d|1[01]\d|12[0-7])|10\.\d{1,3}|192\.168"
+        r"|172\.(?:1[6-9]|2\d|3[01]))\.\d{1,3}\.\d{1,3}(?![\d.])"
+    ), "[REDACTED_IP]"),
 ]
 FALLBACK_NOISE = re.compile(
     r"\s*(Below is a conversation log|Here is a note offered by a side agent|<task-notification>"
@@ -273,12 +283,42 @@ FALLBACK_NOISE = re.compile(
     r"|\[Artifact comment|Caveat: The messages below|<command-(name|message)>|<local-command)",
     re.I,
 )
+_PII_TERMS_CACHE = None
 
 
-def redact_text(text):
+def _compile_terms_regex(terms):
+    cleaned = sorted({str(t).strip() for t in terms if len(str(t).strip()) >= 2}, key=len, reverse=True)
+    if not cleaned:
+        return None
+    joined = "|".join(re.escape(t) for t in cleaned)
+    return re.compile(rf"(?<![A-Za-z0-9])(?:{joined})(?![A-Za-z0-9])", re.I)
+
+
+def load_pii_terms_regex(path=DEFAULT_PII_TERMS):
+    global _PII_TERMS_CACHE
+    if path == DEFAULT_PII_TERMS and _PII_TERMS_CACHE is not None:
+        return _PII_TERMS_CACHE or None
+    terms = []
+    try:
+        for line in Path(path).read_text(encoding="utf-8").splitlines():
+            s = line.strip()
+            if s and not s.startswith("#") and len(s) >= 2:
+                terms.append(s)
+    except OSError:
+        pass
+    rx = _compile_terms_regex(terms)
+    if path == DEFAULT_PII_TERMS:
+        _PII_TERMS_CACHE = rx or False
+    return rx
+
+
+def redact_text(text, extra_terms=None):
     out = text
     for rx, repl in REDACT_PATTERNS:
         out = rx.sub(repl, out)
+    extra_rx = _compile_terms_regex(extra_terms) if extra_terms is not None else load_pii_terms_regex()
+    if extra_rx:
+        out = extra_rx.sub("[REDACTED]", out)
     return out
 
 
@@ -316,10 +356,11 @@ def dump_recent(db_path, state_path, since_hours=12, backfill=False, dry_run=Fal
             continue
         text = row["text"]
         if (boost and boost.is_noise(text)) or (not boost and FALLBACK_NOISE.match(text)):
-            seen.add(row["id"])
-            seen_list.append(row["id"])
-            if row["created_at"] > newest_ts:
-                newest_ts = row["created_at"]
+            if not deferred:
+                seen.add(row["id"])
+                seen_list.append(row["id"])
+                if row["created_at"] > newest_ts:
+                    newest_ts = row["created_at"]
             continue
         if kept >= max_prompts:
             deferred += 1
@@ -328,7 +369,10 @@ def dump_recent(db_path, state_path, since_hours=12, backfill=False, dry_run=Fal
         if raw_ws not in ws_cache:
             ws_cache[raw_ws] = canonical_repo_root(raw_ws)
         ws = ws_cache[raw_ws]
-        one_line = clip_head_tail(redact_text(" ".join(text.splitlines()).strip()), max_chars)
+        collapsed = " ".join(text.splitlines()).strip()
+        if len(collapsed) > max_chars * 4:
+            collapsed = clip_head_tail(collapsed, max_chars * 4)
+        one_line = clip_head_tail(redact_text(collapsed), max_chars)
         groups.setdefault(ws, []).append({
             "ts": row["created_at"][:16],
             "provider": row["provider"],
