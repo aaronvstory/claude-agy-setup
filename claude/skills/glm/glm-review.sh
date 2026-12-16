@@ -93,7 +93,7 @@ case "$BACKEND" in
     MODEL_LOWER="$(printf '%s' "$MODEL" | tr '[:upper:]' '[:lower:]')"
     MODEL_BASE="${MODEL_LOWER%%:*}"
     case "$MODEL_BASE" in
-      deepseek-flash|deepseek-v4.1-flash|deepseek-v4.1-flash-1017|deepseek/deepseek-v4.1-flash|deepseek/deepseek-v4.1-flash-1017|deepseek/deepseek-v4.1-flash-1214)
+      deepseek-flash|deepseek-v4.1-flash|deepseek-v4.1-flash-1017|deepseek-v4.1-flash-1214|deepseek/deepseek-v4.1-flash|deepseek/deepseek-v4.1-flash-1017|deepseek/deepseek-v4.1-flash-1214)
         MODEL="deepseek-v4.1-flash-1214" ;;
     esac
     KEY_FILE="${GLM_KEY_FILE:-$HOME/.config/glm/apikey}"
@@ -133,8 +133,10 @@ esac
 # for a non-z-ai model unless the caller named hosts on purpose.
 MODEL_LOWER="$(printf '%s' "$MODEL" | tr '[:upper:]' '[:lower:]')"
 MODEL_BASE="${MODEL_LOWER%%:*}"
+MODEL_SUFFIX="${MODEL_LOWER#"$MODEL_BASE"}"
 if [[ "$BACKEND" == openrouter && -n "$MODEL" && "$MODEL_BASE" != z-ai/* ]]; then
-  if [[ "$MODEL_BASE" == "deepseek/deepseek-v4.1-flash-1214" ]]; then
+  if [[ "$MODEL_BASE" == "deepseek/deepseek-v4.1-flash-1214" ]] && \
+     [[ -z "$MODEL_SUFFIX" || "$MODEL_SUFFIX" == ":nitro" || "$MODEL_SUFFIX" == ":floor" ]]; then
     [[ "$PROVIDER_SET" == 0 ]] && OR_PROVIDERS="deepseek,deepinfra,fireworks,modal"
     [[ "$SORT_SET" == 0 ]] && OR_SORT="throughput"
   else

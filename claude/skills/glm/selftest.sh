@@ -67,7 +67,10 @@ check "legacy deepseek-v4.1-flash upgrades to 1214" 6 "openrouter (deepseek/deep
 check "deepseek default pool and explicit --sort honoured" 6 "GLM_OR_SORT=price" --   env GLM_BASE_URL="$DEAD" bash -x "$G" -C "$TMP" -m deepseek/deepseek-v4.1-flash-1214 --sort price --file tiny.py -o /dev/null x
 check "GLM_OR_PROVIDERS env does not leak into deepseek" 6 "GLM_OR_PROVIDERS=deepseek,deepinfra,fireworks,modal" --   env GLM_BASE_URL="$DEAD" GLM_OR_PROVIDERS=baseten,modal bash -x "$G" -C "$TMP" -m deepseek/deepseek-v4.1-flash-1214 --file tiny.py -o /dev/null x
 check "GLM_OR_PROVIDERS env does not leak into other models" 6 $'GLM_OR_PROVIDERS=\n+ GLM_OR_SORT=' --   env GLM_BASE_URL="$DEAD" GLM_OR_PROVIDERS=baseten,modal bash -x "$G" -C "$TMP" -m openai/gpt-4o --file tiny.py -o /dev/null x
+check "explicit --provider beats env on other models" 6 "GLM_OR_PROVIDERS=openai" --   env GLM_BASE_URL="$DEAD" GLM_OR_PROVIDERS=baseten,modal bash -x "$G" -C "$TMP" -m openai/gpt-4o --provider openai --file tiny.py -o /dev/null x
 check "deepseek mixed-case :nitro suffix keeps fast pool" 6 "GLM_OR_PROVIDERS=deepseek,deepinfra,fireworks,modal" --   env GLM_BASE_URL="$DEAD" bash -x "$G" -C "$TMP" -m DeepSeek/DeepSeek-V4.1-Flash-1214:nitro --file tiny.py -o /dev/null x
+check "deepseek :free suffix clears paid host pool" 6 $'GLM_OR_PROVIDERS=\n+ GLM_OR_SORT=' --   env GLM_BASE_URL="$DEAD" bash -x "$G" -C "$TMP" -m deepseek/deepseek-v4.1-flash-1214:free --file tiny.py -o /dev/null x
+check "apikeyfun mixed-case deepseek-v4.1-flash-1214 normalizes" 6 "apikeyfun (deepseek-v4.1-flash-1214)" --   env GLM_BASE_URL="$DEAD" GLM_API_KEY=sk-test-key bash "$G" -C "$TMP" -b apikeyfun -m DeepSeek-V4.1-Flash-1214 --file tiny.py -o /dev/null x
 
 # The dedicated key FILE must beat the generic OPENROUTER_API_KEY env var. A machine-level copy
 # of that env var once held a different key with a spend limit, and it silently won for six days.

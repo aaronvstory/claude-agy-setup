@@ -48,6 +48,7 @@ assert boost.detect("why r we running all that on openrouter instead of apikey f
 assert boost.detect("the opus rule is meant for official anthropic apis not agy") != ""
 assert boost.detect("is this flag meant to only work on mac?") == "", "question should not trigger clarify-rule"
 assert boost.detect("that can't happen because the lock is held") == "", "ordinary explanation should not trigger dont-ever"
+assert boost.detect("opening in a generic window should never happen") != ""
 assert boost.detect("that should never happen when opening a window") != ""
 assert boost.detect("why do you use a Map instead of an object here?") == "", "question should not trigger why-instead"
 assert boost.detect("the build keeps failing on CI, can you look at the logs") == "", "CI bug report should not trigger keeps-happening"
@@ -195,25 +196,42 @@ with tempfile.TemporaryDirectory() as tmp:
     redacted = harvester.redact_text(
         "key sk-1234567890abcdef1234 pat github_pat_1234567890abcdef1234567890 "
         "gkey AIzaSyDummyKey1234567890123456789012 slack xoxb-1234567890-abcdef1234 "
-        "auth Bearer eyJhbGciOiJIUzI1NiJ9.payload.sig mail a@b.com "
-        "mac /Users/alice/foo win c:\\users\\bob\\bar host box-1.tail114f7c.ts.net "
-        "ts 100.77.127.106 lan 192.168.50.127 corp 10.0.0.5 priv 172.16.1.9 local 127.0.0.1 "
-        "custom SECRETBOX",
+        "auth Bearer eyJhbGciOiJIUzI1NiJ9.payload.sig prose the bearer of bad news "
+        "mail a@b.com mac /Users/alice/foo win c:\\users\\bob\\bar json C:\\\\Users\\\\carol\\\\code "
+        "host box-1.tail114f7c.ts.net dot ...box-2.tail114f7c.ts.net "
+        "ts 100.77.127.106 lan 192.168.50.127. corp 10.0.0.5 priv 172.16.1.9 "
+        "local 127.0.0.1 ver v1.10.9.8.7.2 custom SECRETBOX",
         extra_terms=["secretbox"],
+        include_default_terms=False,
     )
     for leaked in (
         "sk-1234", "github_pat_", "AIzaSy", "xoxb-", "eyJhbGci", "a@b.com",
-        "alice", "bob", "tail114f7c.ts.net", "box-1.", "100.77.127.106",
-        "192.168.50.127", "10.0.0.5", "172.16.1.9", "SECRETBOX",
+        "alice", "bob", "carol", "tail114f7c.ts.net", "box-1.", "box-2.",
+        "100.77.127.106", "192.168.50.127", "10.0.0.5", "172.16.1.9", "SECRETBOX",
     ):
         assert leaked not in redacted, f"leaked {leaked!r} in {redacted!r}"
-    assert "127.0.0.1" in redacted, redacted
+    assert "127.0.0.1" in redacted and "v1.10.9.8.7.2" in redacted, redacted
+    assert "the bearer of bad news" in redacted, redacted
+
+    # Verify extra_terms merges with default PII terms rather than suppressing them.
+    pii_file = tmp / "pii-terms.txt"
+    pii_file.write_text("# comment\ndefaultsecret\n", encoding="utf-8")
+    orig_pii_path, orig_pii_cache = harvester.DEFAULT_PII_TERMS, harvester._PII_TERMS_CACHE
+    try:
+        harvester.DEFAULT_PII_TERMS = pii_file
+        harvester._PII_TERMS_CACHE = None
+        merged = harvester.redact_text("has defaultsecret and extrasecret", extra_terms=["extrasecret"])
+        assert "defaultsecret" not in merged and "extrasecret" not in merged, merged
+    finally:
+        harvester.DEFAULT_PII_TERMS = orig_pii_path
+        harvester._PII_TERMS_CACHE = orig_pii_cache
 
     import time
     t0 = time.monotonic()
-    _ = harvester.redact_text("a." * 20000, extra_terms=[])
+    _ = harvester.redact_text("a." * 20000, include_default_terms=False)
+    _ = harvester.redact_text("1." * 20000, include_default_terms=False)
     elapsed = time.monotonic() - t0
-    assert elapsed < 0.5, f"redact_text too slow on dotted string: {elapsed:.2f}s"
+    assert elapsed < 0.5, f"redact_text too slow on dotted strings: {elapsed:.2f}s"
 
     clipped = harvester.clip_head_tail("intro " + ("x" * 200) + " always run tests", 80)
     assert "always run tests" in clipped and len(clipped) <= 80, clipped

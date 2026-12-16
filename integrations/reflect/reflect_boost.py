@@ -25,7 +25,7 @@ STRONG = [  # a correction no matter how it is phrased
 ]
 WEAK = [  # a rule only when it is a statement, not a question
     ("always-never", r"^\s*(?:always\b|never (?!mind\b|said\b|told\b|thought\b))|\b(always|never) (run|use|do|put|keep|ask|check|back ?up|make|open|send|test|merge|push|commit|install|delete|kill|skip|drop|wait|lock)\b"),
-    ("should-never", r"\b(?:that|it) should never happen\b"),
+    ("should-never", r"\bshould never happen\b(?!\s+in\s+(?:practice|theory)\b)"),
     ("why-instead", r"\bwhy (r|are|do|did) (we|u|you)\b.{0,60}\binstead of\b"),
     ("keeps-happening", r"\bkeeps? (happening|opening|messing up|reverting|falling back)\b"),
     ("must-be", r"\b(must|needs? to|should|has to|have to) (be|stay|go|run|use|update|switch|change|always|never)\b.{0,60}\b(everywhere|always|never|every|all|both|mac|win|windows|harnesses|repo|default)\b"),
