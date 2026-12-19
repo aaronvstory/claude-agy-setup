@@ -13,6 +13,34 @@ import install as installer  # noqa: E402
 
 
 class InstallTest(unittest.TestCase):
+    def test_command_upgrade_and_local_override(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            home = Path(tmp)
+            opts = dict(home=home, minimal=True, has_codex=True)
+            dest = home / ".claude/commands/cleanup.md"
+            dest.parent.mkdir(parents=True)
+            dest.write_bytes(b"")
+            installer.install(**opts)
+            self.assertEqual(dest.read_bytes(), b"")
+            skill = home / ".codex/skills/cleanup/SKILL.md"
+            self.assertIn('description: "cleanup"', skill.read_text())
+            dest.unlink()
+            installer.install(**opts)
+            self.assertIn("Repository cleanup", dest.read_text(encoding="utf-8"))
+            stamp = home / ".claude/.setup-kit/cleanup.md.sha256"
+            self.assertTrue(stamp.is_file())
+            dest.write_bytes(b"old version")
+            stamp.write_text(installer.hashlib.sha256(dest.read_bytes()).hexdigest())
+            installer.install(**opts)
+            self.assertIn("Repository cleanup", dest.read_text(encoding="utf-8"))
+            dest.write_bytes(b"local edit")
+            installer.install(**opts)
+            self.assertEqual(dest.read_bytes(), b"local edit")
+
+    def test_shell_scripts_use_lf(self):
+        for path in [installer.ROOT / "agy/agydsp", *installer.ROOT.glob("claude/**/*.sh")]:
+            self.assertNotIn(b"\r\n", path.read_bytes(), path.name)
+
     def test_setup_selection_and_dry_run(self):
         tools = installer.setup_tools
         self.assertEqual(tools.selection("codex, T3,codex"), ["t3", "codex"])

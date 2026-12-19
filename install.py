@@ -14,6 +14,7 @@ Usage:
     python3 install.py --dry-run      # Show what would be installed without writing
 """
 import argparse
+import hashlib
 import setup_tools
 import json
 import os
@@ -471,11 +472,13 @@ def install_codex_skills(home, commands, skills, dry_run):
         if target.exists() or is_link_or_junction(target) or (home / ".agents" / "skills" / name / "SKILL.md").exists():
             continue
         src = home / ".claude" / source
-        if not src.is_file() or dry_run:
+        if not src.is_file():
             src = ROOT / "claude" / source
-        raw = src.read_text(encoding="utf-8")
+        raw = src.read_text(encoding="utf-8-sig", errors="replace")
         match = re.search(r"^description: *(.+)$", raw, re.MULTILINE)
-        description = match.group(1).strip().strip('"') if match else raw.splitlines()[0].lstrip("# ")
+        description = match.group(1).strip().strip('"') if match else raw.partition("\n")[0].lstrip("# ")
+        if description in ("", "---", ">", "|", ">-", "|-"):
+            description = name
         text = (
             f"---\nname: {name}\ndescription: {json.dumps(description[:500])}\n---\n\n"
             f"When invoked, read and follow `~/.claude/{source}` for this request. "
@@ -530,10 +533,21 @@ def install(
     for name in cmd_names:
         src = ROOT / "claude" / "commands" / name
         if src.is_file():
-            if name in LOCAL_COMMANDS and (cmd_dst / name).exists():
-                codex_commands.append(name)
-                continue
-            copy_file(src, cmd_dst / name, today, dry_run, backups, backup_root=backup_base / "commands")
+            dest = cmd_dst / name
+            stamp = claude_dir / ".setup-kit" / (name + ".sha256")
+            if name in LOCAL_COMMANDS:
+                if is_link_or_junction(dest) or (dest.exists() and not dest.is_file()):
+                    warnings.append(f"kept existing path ~/.claude/commands/{name}")
+                    continue
+                previous = stamp.read_text(encoding="ascii").strip() if stamp.is_file() else None
+                if dest.is_file() and hashlib.sha256(dest.read_bytes()).hexdigest() != previous:
+                    codex_commands.append(name)
+                    continue
+            copy_file(src, dest, today, dry_run, backups, backup_root=backup_base / "commands")
+            if name in LOCAL_COMMANDS:
+                digest = hashlib.sha256(src.read_bytes()).hexdigest()
+                if previous != digest:
+                    write_text_lf(stamp, digest + "\n", dry_run)
             codex_commands.append(name)
     ac_src = ROOT / "claude" / "commands" / ("analyze-codebase-macos.md" if plat == "macos" else "analyze-codebase.md")
     if ac_src.is_file():
@@ -736,7 +750,7 @@ def main(argv=None):
 
     home = Path(args.home) if args.home else Path.home()
     platform = detect_platform()
-    setup_tools.prepare_path(home)
+    setup_tools.prepare_path(Path.home())
     found = setup_tools.discover(home, platform)
     setup_tools.report(found, check_login=args.doctor)
     if args.doctor:
@@ -758,14 +772,14 @@ def main(argv=None):
         if args.no_agy and "agy" in requested:
             ap.error("Cannot request agy with --no-agy.")
         failed = setup_tools.provision(requested, found, platform, args.dry_run)
-        setup_tools.prepare_path(home)
+        setup_tools.prepare_path(Path.home())
         found = setup_tools.discover(home, platform)
         if not args.dry_run:
             failed = [k for k in requested if k in failed or not found[k]]
         args.include_all = not args.minimal
     res = install(
         home=home,
-        has_codex=found["codex"] or "codex" in requested,
+        has_codex=found["codex"] or ("codex" in requested and "codex" not in failed),
         has_agy=found["agy"] or ("agy" in requested and "agy" not in failed),
         minimal=args.minimal,
         include_all=args.include_all,

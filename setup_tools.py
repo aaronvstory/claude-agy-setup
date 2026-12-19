@@ -79,9 +79,9 @@ def provision(names, found, platform, dry_run):
         if dry_run:
             continue
         try:
-            if subprocess.run(cmd).returncode:
+            if subprocess.run(cmd, timeout=900).returncode:
                 failed.append(name)
-        except OSError:
+        except (OSError, subprocess.TimeoutExpired):
             failed.append(name)
     return failed
 
@@ -89,7 +89,7 @@ def provision(names, found, platform, dry_run):
 def prepare_path(home):
     # Standalone installers may change only the next shell's PATH.
     for folder in (home / ".local/bin", home / ".antigravity/bin", home / ".agy/bin"):
-        if folder.is_dir():
+        if folder.is_dir() and str(folder) not in os.environ.get("PATH", "").split(os.pathsep):
             os.environ["PATH"] = os.environ.get("PATH", "") + os.pathsep + str(folder)
 
 
