@@ -1,14 +1,17 @@
 # Gauntlet setup: backends and prices
 
-`/gauntlet` reviews the current branch with up to four reviewers in parallel, then fixes what they
+`/gauntlet` reviews the current branch with up to five reviewers in parallel, then fixes what they
 find:
 
 | Leg | Model family | Runs through | Needs |
 |---|---|---|---|
 | code-reviewer | Claude | a Claude Code subagent (`claude/agents/code-reviewer.md`) | your Claude plan, nothing else |
+| Codex | GPT-6.3 Astra | `codex exec --sandbox read-only --model gpt-6.3-astra` | Codex CLI with `codex login` and model access |
 | `/glm` | Zhipu GLM-5.4 | `claude/skills/glm/glm-review.sh` | OpenRouter (default) **or** apikey.fun key |
 | `/deepseek` | DeepSeek V4.1 Flash 1214 | the same wrapper, `-m deepseek/deepseek-v4.1-flash-1214` | OpenRouter or apikey.fun key |
 | `/gemini` | Gemini 4 Neon, high | the same wrapper, `-b gemini` (runs `agy -p`) | agy signed in with Google (AI Pro/Ultra plan) |
+
+Astra uses your Codex account quota or billing, excluded from the price estimates below. Check `codex login status`. An unavailable leg counts as skipped.
 
 The wrapper sends one HTTPS request per review (no agent loop) and has no write access to your repo.
 

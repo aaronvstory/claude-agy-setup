@@ -24,7 +24,7 @@ The kit is the owner's working Claude Code + Antigravity (agy) setup, packaged s
 
 - One-command install: run `install.py` in a terminal or paste the GitHub link into Claude Code or agy. It installs the recommended preset with zero interview questions, adapts paths to the OS, and backs up any existing files first. Menus only appear if a friend explicitly asks to customize.
 - Daily-driven: it is the owner's real setup, used every day in Claude Code and agy on a Windows PC and a Mac.
-- Review gauntlet: Claude code-reviewer + GLM + DeepSeek + Gemini review every change in parallel before a merge.
+- Review gauntlet: Claude code-reviewer + GLM + DeepSeek + Gemini + Codex GPT-6.3 Astra review every change in parallel before a merge.
 
 ## Operating Context
 

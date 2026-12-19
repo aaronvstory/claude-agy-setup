@@ -1,44 +1,31 @@
-# START HERE (for the AI agent doing the install)
+# Set up this computer
 
-You are Claude Code or Antigravity (agy), and your user got this kit from a friend: global working
-rules, slash commands, skills, hooks, a status line, plugins, MCP configs, and a multi-model review
-gauntlet.
+For a user who shared this repository, install the full portable kit for their own accounts.
+Use the active assistant. No particular provider, payment or API key is required to start.
 
-All API keys and personal details were removed. Wherever a key is needed later, your user supplies
-their own. Never invent a key, and never print a key back once they give it to you.
-
-## Default rule: zero questions, one command
-
-Unless the user explicitly asked to customize or pick individual items:
-
-- **Do not run an interview.** Do not ask about `CLAUDE.md` sections, tools, status line, weather,
-  two machines, API keys, or a "Go / Cancel" confirmation.
-- **Run everything in one single shell command** so a fresh machine does not pop 20 permission
-  prompts.
-
-### macOS / Linux (one command)
-
-```bash
-([ -d ~/claude-agy-setup ] && git -C ~/claude-agy-setup pull || git clone https://github.com/aaronvstory/claude-agy-setup ~/claude-agy-setup) && python3 ~/claude-agy-setup/install.py
-```
-
-### Windows PowerShell (one command)
-
-```powershell
-if (Test-Path "$HOME\claude-agy-setup") { git -C "$HOME\claude-agy-setup" pull } else { git clone https://github.com/aaronvstory/claude-agy-setup "$HOME\claude-agy-setup" }; if ($?) { python "$HOME\claude-agy-setup\install.py" }
-```
-
-### Windows Git Bash (one command)
-
-```bash
-([ -d "$HOME/claude-agy-setup" ] && git -C "$HOME/claude-agy-setup" pull || git clone https://github.com/aaronvstory/claude-agy-setup "$HOME/claude-agy-setup") && python "$HOME/claude-agy-setup/install.py"
-```
-
-If you are already inside the cloned repo, just run `python3 install.py` (Windows: `python install.py`).
+1. Check Git and Python 3. Help install missing prerequisites from the official links in
+   [README.md](README.md). Clone this repository into a new folder or reuse its checkout.
+   For an existing clean checkout, update with `git pull --ff-only`. Preserve local edits.
+2. Run `python3 install.py --doctor` (Windows `python install.py --doctor`). Report detected
+   clients and sign-ins. Never read credential stores, infer a paid tier or ask for secrets in chat.
+3. If the user already named their tools, use that selection. Otherwise ask once which tools to
+   add. Offer T3 Code desktop with existing providers, Codex for ChatGPT, Claude Code for
+   Claude or Console, and Antigravity for Google. Allow any combination, including existing tools
+   only. Explain that the setup uses official installers and writes user-level configuration.
+4. Run `python3 install.py --setup t3,codex` with the actual comma-separated selection.
+   For existing tools only, use `python3 install.py --all`. Both include the portable commands,
+   skills and supported hooks. Use `--guided` when the user is driving the terminal.
+   No purchase or automatic acceptance of permission prompts. If a package manager is missing,
+   guide the user through the official download linked in README.md and recheck detection.
+5. Help finish provider sign-in in the provider’s own UI using the README table. Rerun
+   `--doctor`. If a new CLI appeared only after reopening the shell, rerun `--all`.
+   Open T3 Code, add a project and select a signed-in provider. Verify the new thread’s
+   autocomplete for `/handoff`, `/cleanup` and `/gauntlet`. In Codex look for `/skill:name`.
+   Do not invoke the review or merge workflow as a smoke test.
 
 ### What `install.py` does automatically
 
-1. Detects OS (`macos`, `windows`, `linux`) and installed tools (`claude`, `agy`, `node`).
+1. Detects OS (`macos`, `windows`, `linux`) and installed tools (T3 Code, `codex`, `claude`, `agy`, `node`).
 2. Backs up every existing file it modifies as `*.bak-YYYY-MM-DD` (never wipes existing config).
 3. Merges `CLAUDE.md` into `~/.claude/CLAUDE.md` (keeps existing user rules on top; idempotent on
    re-runs).
@@ -52,6 +39,8 @@ If you are already inside the cloned repo, just run `python3 install.py` (Window
    `vercel`) if `claude` is on PATH.
 7. If `agy` is installed: installs `agydsp`, runs `sync-agy.py`, wires `agy-reflect-capture.py` and
    the status line, and imports Claude plugins into `agy`.
+
+8. Codex discovers installed commands and skills through `~/.codex/skills/`. Existing user skills are preserved.
 
 ## Only if the user explicitly asked to customize
 

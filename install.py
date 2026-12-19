@@ -14,6 +14,7 @@ Usage:
     python3 install.py --dry-run      # Show what would be installed without writing
 """
 import argparse
+import setup_tools
 import json
 import os
 import re
@@ -32,6 +33,7 @@ CORE_COMMANDS = [
     "afk.md",
     "analyze.md",
     "catchup.md",
+    "cleanup.md",
     "deep.md",
     "gauntlet.md",
     "handoff.md",
@@ -41,12 +43,26 @@ CORE_COMMANDS = [
 ]
 
 OPTIONAL_COMMANDS = [
+    "a0.md",
+    "agentrooms.md",
+    "claudex.md",
+    "droid.md",
+    "iphone-ssh.md",
+    "webui.md",
+    "sessions.md",
+    "codex.md",
+    "deepseek.md",
+
     "browser.md",
     "disable-all-mcps.md",
     "investigate.md",
     "organize.md",
     "ui.md",
 ]
+
+# These integrations commonly have machine-specific commands and launch paths.
+LOCAL_COMMANDS = {"a0.md", "agentrooms.md", "claudex.md", "droid.md", "iphone-ssh.md",
+                  "sessions.md", "webui.md", "cleanup.md", "codex.md", "deepseek.md"}
 
 CORE_PLUGINS = [
     "claude-reflect@claude-reflect-marketplace",
@@ -445,6 +461,32 @@ def run_cmd(cmd, timeout=45, env=None):
         return False, str(exc)
 
 
+def install_codex_skills(home, commands, skills, dry_run):
+    """Expose installed workflows to Codex without duplicating their instructions."""
+    sources = {Path(cmd).stem: f"commands/{cmd}" for cmd in commands}
+    sources.update({name: f"skills/{name}/SKILL.md" for name in skills})
+    count = 0
+    for name, source in sources.items():
+        target = home / ".codex" / "skills" / name
+        if target.exists() or is_link_or_junction(target) or (home / ".agents" / "skills" / name / "SKILL.md").exists():
+            continue
+        src = home / ".claude" / source
+        if not src.is_file() or dry_run:
+            src = ROOT / "claude" / source
+        raw = src.read_text(encoding="utf-8")
+        match = re.search(r"^description: *(.+)$", raw, re.MULTILINE)
+        description = match.group(1).strip().strip('"') if match else raw.splitlines()[0].lstrip("# ")
+        text = (
+            f"---\nname: {name}\ndescription: {json.dumps(description[:500])}\n---\n\n"
+            f"When invoked, read and follow `~/.claude/{source}` for this request. "
+            "Resolve helper paths relative to that file. Treat `$ARGUMENTS` as the user's "
+            "text following the command. Use equivalent Codex tools within the current permissions.\n"
+        )
+        write_text_lf(target / "SKILL.md", text, dry_run)
+        count += 1
+    return count
+
+
 def install(
     home=None,
     plat=None,
@@ -456,6 +498,7 @@ def install(
     dry_run=False,
     has_node=None,
     has_claude=None,
+    has_codex=None,
     has_agy=None,
     today=None,
 ):
@@ -482,21 +525,25 @@ def install(
     # 2. Slash commands
     cmd_dst = claude_dir / "commands"
     cmd_names = list(CORE_COMMANDS) + (list(OPTIONAL_COMMANDS) if include_all else [])
-    cmd_count = 0
+    codex_commands = []
+    codex_skills = []
     for name in cmd_names:
         src = ROOT / "claude" / "commands" / name
         if src.is_file():
+            if name in LOCAL_COMMANDS and (cmd_dst / name).exists():
+                codex_commands.append(name)
+                continue
             copy_file(src, cmd_dst / name, today, dry_run, backups, backup_root=backup_base / "commands")
-            cmd_count += 1
+            codex_commands.append(name)
     ac_src = ROOT / "claude" / "commands" / ("analyze-codebase-macos.md" if plat == "macos" else "analyze-codebase.md")
     if ac_src.is_file():
+        codex_commands.append("analyze-codebase.md")
         copy_file(ac_src, cmd_dst / "analyze-codebase.md", today, dry_run, backups, backup_root=backup_base / "commands")
-        cmd_count += 1
     if include_all and plat == "windows":
         ps_helper = ROOT / "claude" / "commands" / "contextListFolders.ps1"
         if ps_helper.is_file():
             copy_file(ps_helper, cmd_dst / ps_helper.name, today, dry_run, backups, backup_root=backup_base / "commands")
-    installed.append(f"{cmd_count} slash commands (~/.claude/commands/)")
+    installed.append(f"{len(codex_commands)} slash commands (~/.claude/commands/)")
 
     # 3. code-reviewer agent
     agent_src = ROOT / "claude" / "agents" / "code-reviewer.md"
@@ -508,7 +555,6 @@ def install(
         # 4. Skills
         skills_src = ROOT / "claude" / "skills"
         skills_dst = claude_dir / "skills"
-        skill_count = 0
         if not skills_src.is_dir():
             warnings.append("missing claude/skills/ in kit directory")
         else:
@@ -526,7 +572,7 @@ def install(
                 try:
                     if dst.exists():
                         if dst.is_dir() and _dirs_equal(entry, dst):
-                            skill_count += 1
+                            codex_skills.append(entry.name)
                             continue
                         if dst.is_dir():
                             backup_dir(dst, backup_base / "skills", dry_run, backups)
@@ -540,10 +586,10 @@ def install(
                         shutil.copytree(entry, dst)
                         for sh_file in dst.rglob("*.sh"):
                             chmod_x(sh_file)
-                    skill_count += 1
+                    codex_skills.append(entry.name)
                 except OSError as exc:
                     warnings.append(f"skipped skill {entry.name}: {exc}")
-        installed.append(f"{skill_count} skills (~/.claude/skills/)")
+        installed.append(f"{len(codex_skills)} skills (~/.claude/skills/)")
 
         # 5. Scripts, hooks, and status line
         scripts_dst = claude_dir / "scripts"
@@ -645,6 +691,10 @@ def install(
 
             installed.append("Antigravity sync (~/.gemini/ + ~/.local/bin/agydsp)")
 
+    if has_codex or (home / ".codex").is_dir() or shutil.which("codex"):
+        added = install_codex_skills(home, codex_commands, codex_skills, dry_run)
+        installed.append(f"{added} new Codex/T3 skills (~/.codex/skills/)")
+
     # Check optional API keys without ever printing values
     missing_keys = []
     if not (os.environ.get("OPENROUTER_API_KEY") or (home / ".config" / "glm" / "openrouter.key").is_file()):
@@ -671,6 +721,10 @@ def _short_home_path(path, home):
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description="Zero-prompt installer for claude-agy-setup.")
+    mode = ap.add_mutually_exclusive_group()
+    mode.add_argument("--doctor", action="store_true", help="Check tools and sign-in status without installing.")
+    mode.add_argument("--guided", action="store_true", help="Choose providers once and install all portable commands.")
+    mode.add_argument("--setup", metavar="TOOLS", help="Install missing tools only, e.g. t3,codex,claude,agy, then the full kit.")
     ap.add_argument("--minimal", action="store_true", help="Rules, core commands, and code-reviewer agent only.")
     ap.add_argument("--all", dest="include_all", action="store_true", help="Include optional commands too.")
     ap.add_argument("--auto-yes", action="store_true", help="Also install permission-autoyes.js (opt-in).")
@@ -681,8 +735,38 @@ def main(argv=None):
     args = ap.parse_args(argv)
 
     home = Path(args.home) if args.home else Path.home()
+    platform = detect_platform()
+    setup_tools.prepare_path(home)
+    found = setup_tools.discover(home, platform)
+    setup_tools.report(found, check_login=args.doctor)
+    if args.doctor:
+        setup_tools.next_steps(found)
+        return 0
+    requested = []
+    failed = []
+    if args.guided or args.setup is not None:
+        if args.home and not args.dry_run:
+            ap.error("Use the current home for tool setup, or add --dry-run.")
+        choice = args.setup
+        if args.guided:
+            print("Choose tools for accounts you use. No purchases or account changes.")
+            choice = input("Install missing tools (t3,codex,claude,agy). Enter keeps existing tools: ")
+        try:
+            requested = setup_tools.selection(choice)
+        except ValueError as exc:
+            ap.error(str(exc))
+        if args.no_agy and "agy" in requested:
+            ap.error("Cannot request agy with --no-agy.")
+        failed = setup_tools.provision(requested, found, platform, args.dry_run)
+        setup_tools.prepare_path(home)
+        found = setup_tools.discover(home, platform)
+        if not args.dry_run:
+            failed = [k for k in requested if k in failed or not found[k]]
+        args.include_all = not args.minimal
     res = install(
         home=home,
+        has_codex=found["codex"] or "codex" in requested,
+        has_agy=found["agy"] or ("agy" in requested and "agy" not in failed),
         minimal=args.minimal,
         include_all=args.include_all,
         auto_yes=args.auto_yes,
@@ -708,7 +792,11 @@ def main(argv=None):
         print("Optional keys not set yet (add later if you want them):")
         for k in res["missing_keys"]:
             print(f"  - {k}")
-    print("Next step: open a new Claude Code (or agy) session so commands and skills load.")
+    if not args.dry_run:
+        setup_tools.next_steps(found)
+        if failed:
+            print("Could not verify: " + ", ".join(failed) + ". Reopen your terminal and rerun --doctor.")
+            return 1
     return 0
 
 

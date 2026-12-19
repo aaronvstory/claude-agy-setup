@@ -7,15 +7,25 @@ Friend's most-used: `/catchup` (83x), `/handoff`, `/afk`, `/gauntlet`, `/mactune
 
 | Command | Group | What it does | Needs |
 |---|---|---|---|
-| `/afk` | core | AFK autopilot: push branch, open PR, run code-reviewer subagent + /gemini + /glm, address findings in a self-scheduled loop. No questions until I'm back. | gh CLI; calls /gemini and /glm (the gauntlet legs; no Codex) |
+| `/afk` | core | AFK autopilot: push branch, open PR, run code-reviewer subagent + /gemini + /glm + Codex Astra, address findings in a self-scheduled loop. No questions until I'm back. | gh CLI; calls /gemini and /glm (the gauntlet legs; no Codex) |
 | `/analyze-codebase-macos` | core | Generate comprehensive analysis and documentation of entire codebase (macOS optimized) | - |
 | `/analyze-codebase` | core | Generate comprehensive analysis and documentation of entire codebase | - |
 | `/analyze` | core | Analyze code quality, security, performance, and architecture | - |
 | `/browser` | optional | Browser-based testing and documentation - NO CODE FIXING | agent-browser CLI; Windows paths inside |
 | `/catchup` | core | Reconcile this box with the remote (intelligent merge), light cross-OS sanity check, then relaunch the app | git; written for 2 machines, adapt |
+| `/cleanup` | core | Audit stale docs, unused files and inconsistent names before scoped edits. | - |
+| `/a0` | optional | Send a scoped task to a configured Agent Zero workspace. | Agent Zero |
+| `/agentrooms` | optional | Launch the configured Agentrooms workspace for this project. | Agentrooms |
+| `/claudex` | optional | Open the local Claudex conversation viewer. | Claudex |
+| `/droid` | optional | Run a task through the locally configured Droid CLI. | Droid CLI |
+| `/iphone-ssh` | optional | Open a configured SSH connection to a trusted paired iPhone. | SSH and a paired device |
+| `/webui` | optional | Launch the configured local coding web interface. | Local web UI |
+| `/sessions` | optional | Find or resume a local coding session for this project. | Installed provider |
+| `/codex` | optional | Request a read-only GPT-6.3 Astra review through signed-in Codex. | Codex with model access |
+| `/deepseek` | optional | Review a selected diff with DeepSeek through the configured GLM wrapper. | GLM wrapper and provider key |
 | `/deep` | core | /deep - Deep Dive Mode for Current Session | - |
 | `/disable-all-mcps` | optional | Disable all MCPs except desktop-commander for this project | - |
-| `/gauntlet` | core | Run the review gauntlet on the current branch: a code-reviewer subagent + /glm + /deepseek through OpenRouter + /gemini (Gemini 4 Neon, high) through agy on ... | glm skill + keys, code-reviewer agent |
+| `/gauntlet` | core | Review the full branch with Claude, GLM, DeepSeek, Gemini and Codex GPT-6.3 Astra in parallel. | glm skill + keys, agy, code-reviewer agent, Codex sign-in |
 | `/handoff` | core | Create session handoff before context limit - preserves full work state for fresh session | - |
 | `/investigate` | optional | Full autonomous investigation of a project using ALL tools (A0, Gemini, Codex, Chrome) | several MCPs/CLIs, adapt |
 | `/organize` | optional | Intelligently organize projects: archive clutter, consolidate redundant files, verify usage. Single comprehensive plan, minimal back-and-forth. | PowerShell helper (Windows) |

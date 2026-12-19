@@ -163,7 +163,7 @@ Output as JSON: [{severity, title, details, file, recommendation}]" \
 ### 1.4 Codex: Logic & Architecture Review (parallel)
 
 ```bash
-codex exec "Analyze this codebase for:
+codex exec --sandbox read-only --model gpt-6.3-astra "Analyze this codebase for:
 1. Logic correctness
 2. Edge cases
 3. Error handling
