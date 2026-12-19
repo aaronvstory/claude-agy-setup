@@ -807,6 +807,8 @@ def main(argv=None):
         for k in res["missing_keys"]:
             print(f"  - {k}")
     if not args.dry_run:
+        if requested:
+            print("Reopen your terminal before signing in so newly installed commands are on PATH.")
         setup_tools.next_steps(found)
         if failed:
             print("Could not verify: " + ", ".join(failed) + ". Reopen your terminal and rerun --doctor.")

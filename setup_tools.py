@@ -20,7 +20,11 @@ def desktop_present(home, platform):
         roots = [home / "AppData/Local/Programs", home / "AppData/Local"]
         roots.extend(Path(os.environ[key]) for key in ("ProgramFiles", "LOCALAPPDATA") if key in os.environ)
         return any(list(root.glob("[Tt]3*[Cc]ode*/[Tt]3*[Cc]ode*.exe")) for root in roots)
-    return bool(shutil.which("t3-code") or shutil.which("t3code"))
+    entries = [home / ".local/share/applications", Path("/usr/share/applications"),
+               Path("/usr/local/share/applications")]
+    return bool(shutil.which("t3-code") or shutil.which("t3code") or
+                any(list(folder.glob("*[Tt]3*[Cc]ode*.desktop")) for folder in entries) or
+                list((home / "Applications").glob("[Tt]3*[Cc]ode*.AppImage")))
 
 
 def discover(home, platform):

@@ -87,7 +87,7 @@ Then **stop responding.** The wake-up will re-enter this command.
 ### Final wrap-up (deadline reached)
 
 1. Run one last code-reviewer subagent pass, one last `/gemini` pass, one last `/glm` pass and one last Codex Astra pass.
-2. Write a final summary comment on the PR with: what was done, what the reviewers flagged + how addressed, what was skipped + why, and a "ready to merge?" checklist (tests green ✅/❌, code-reviewer clean ✅/❌, gemini clean ✅/❌, glm clean ✅/❌, cross-platform sanity ✅/❌).
+2. Write a final summary comment on the PR with: what was done, what the reviewers flagged + how addressed, what was skipped + why, and a "ready to merge?" checklist (tests green ✅/❌, code-reviewer clean ✅/❌, gemini clean ✅/❌, glm clean ✅/❌, Codex Astra clean ✅/❌ or skipped with reason, cross-platform sanity ✅/❌).
 3. Print the same summary to chat (so I see it when I return).
 4. **Do not call `ScheduleWakeup` again.** Loop ends.
 5. Leave the state file in place for forensics.

@@ -4,6 +4,8 @@
 The guided installer checks this computer, installs missing tools you select, backs up
 configuration and adds the full portable command and skill collection.
 
+[Browse the setup and command catalog](https://mindful-fennel-tq8q.here.now/)
+
 ## Have an AI coding assistant already?
 
 Paste this with the repository link into your assistant.
@@ -41,6 +43,7 @@ The installer never buys a subscription or asks you to paste passwords or tokens
 | [Claude Code](https://code.claude.com/docs/en/setup) | `claude` | Run `claude auth login` with Claude or Console access. |
 | [Google Antigravity](https://antigravity.google/docs/getting-started/) | `agy` | Run `agy login` with your Google account. |
 
+Reopen the terminal after installing new tools so it picks up changes to PATH.
 Provider access and model availability depend on your account. API billing can be separate.
 The installer checks executables and sign-in status, never your subscription tier.
 Optional GLM and DeepSeek reviews use a separate provider key. Missing reviewers are reported.

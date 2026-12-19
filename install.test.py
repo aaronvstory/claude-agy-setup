@@ -80,6 +80,10 @@ class InstallTest(unittest.TestCase):
             exe.parent.mkdir(parents=True)
             exe.touch()
             self.assertTrue(installer.setup_tools.desktop_present(home, "windows"))
+            desktop = home / ".local/share/applications/t3-code.desktop"
+            desktop.parent.mkdir(parents=True)
+            desktop.touch()
+            self.assertTrue(installer.setup_tools.desktop_present(home, "linux"))
             with patch.object(installer, "install") as install, patch("shutil.which", return_value=None), \
                     contextlib.redirect_stdout(io.StringIO()):
                 self.assertEqual(installer.main(["--doctor", "--home", tmp]), 0)
