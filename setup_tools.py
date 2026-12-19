@@ -35,8 +35,8 @@ def discover(home, platform):
 def report(found, check_login=False):
     for name, present in found.items():
         status = "installed" if present else "not detected"
-        if present and check_login and name in ("codex", "claude"):
-            args = ["login", "status"] if name == "codex" else ["auth", "status"]
+        if present and check_login and name in ("codex", "claude", "agy"):
+            args = {"codex": ["login", "status"], "claude": ["auth", "status"], "agy": ["login", "--status"]}[name]
             try:
                 proc = subprocess.run([shutil.which(name), *args], stdin=subprocess.DEVNULL,
                                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=10)

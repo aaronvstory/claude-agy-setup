@@ -37,6 +37,17 @@ class InstallTest(unittest.TestCase):
             installer.install(**opts)
             self.assertEqual(dest.read_bytes(), b"local edit")
 
+    def test_t3_without_standalone_clis(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            home = Path(tmp)
+            (home / ".t3").mkdir()
+            (home / ".codex/skills/handoff").mkdir(parents=True)
+            with patch("shutil.which", return_value=None):
+                installer.install(home=home, plat="windows", no_plugins=True, has_agy=False)
+            for root in (".codex", ".gemini"):
+                for name in ("cleanup", "gauntlet", "handoff"):
+                    self.assertTrue((home / root / "skills" / name / "SKILL.md").is_file())
+
     def test_shell_scripts_use_lf(self):
         for path in [installer.ROOT / "agy/agydsp", *installer.ROOT.glob("claude/**/*.sh")]:
             self.assertNotIn(b"\r\n", path.read_bytes(), path.name)

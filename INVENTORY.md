@@ -7,7 +7,7 @@ Friend's most-used: `/catchup` (83x), `/handoff`, `/afk`, `/gauntlet`, `/mactune
 
 | Command | Group | What it does | Needs |
 |---|---|---|---|
-| `/afk` | core | AFK autopilot: push branch, open PR, run code-reviewer subagent + /gemini + /glm + Codex Astra, address findings in a self-scheduled loop. No questions until I'm back. | gh CLI; calls /gemini and /glm (the gauntlet legs; no Codex) |
+| `/afk` | core | AFK autopilot: push branch, open PR, run code-reviewer subagent + /gemini + /glm + Codex Astra, address findings in a self-scheduled loop. No questions until I'm back. | gh CLI, Gemini, GLM and signed-in Codex with Astra access |
 | `/analyze-codebase-macos` | core | Generate comprehensive analysis and documentation of entire codebase (macOS optimized) | - |
 | `/analyze-codebase` | core | Generate comprehensive analysis and documentation of entire codebase | - |
 | `/analyze` | core | Analyze code quality, security, performance, and architecture | - |

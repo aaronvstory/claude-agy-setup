@@ -14,6 +14,7 @@ Usage:
     python3 install.py --dry-run      # Show what would be installed without writing
 """
 import argparse
+import tempfile
 import hashlib
 import setup_tools
 import json
@@ -469,7 +470,9 @@ def install_codex_skills(home, commands, skills, dry_run):
     count = 0
     for name, source in sources.items():
         target = home / ".codex" / "skills" / name
-        if target.exists() or is_link_or_junction(target) or (home / ".agents" / "skills" / name / "SKILL.md").exists():
+        entry = target / "SKILL.md"
+        if (is_link_or_junction(target) or (target.exists() and not target.is_dir())
+                or entry.exists() or (home / ".agents" / "skills" / name / "SKILL.md").exists()):
             continue
         src = home / ".claude" / source
         if not src.is_file():
@@ -485,7 +488,16 @@ def install_codex_skills(home, commands, skills, dry_run):
             "Resolve helper paths relative to that file. Treat `$ARGUMENTS` as the user's "
             "text following the command. Use equivalent Codex tools within the current permissions.\n"
         )
-        write_text_lf(target / "SKILL.md", text, dry_run)
+        if not dry_run:
+            target.mkdir(parents=True, exist_ok=True)
+            # A hard link publishes a complete file only if the destination is still free.
+            with tempfile.TemporaryDirectory(dir=target) as staging:
+                staged = Path(staging) / "entry"
+                write_text_lf(staged, text, False)
+                try:
+                    os.link(staged, entry)
+                except FileExistsError:
+                    continue
         count += 1
     return count
 
@@ -501,9 +513,10 @@ def install(
     dry_run=False,
     has_node=None,
     has_claude=None,
-    has_codex=None,
     has_agy=None,
     today=None,
+    has_codex=None,
+    has_t3=None,
 ):
     home = Path(home) if home else Path.home()
     plat = plat or detect_platform()
@@ -513,6 +526,8 @@ def install(
     has_node = (shutil.which("node") is not None) if has_node is None else has_node
     has_claude = (claude_bin is not None) if has_claude is None else has_claude
     has_agy = (agy_bin is not None) if has_agy is None else has_agy
+    if has_t3 is None:
+        has_t3 = (home / ".t3").is_dir()
 
     claude_dir = home / ".claude"
     # Keep overwritten command/skill/agent backups outside auto-scanned directories.
@@ -663,7 +678,7 @@ def install(
             installed.append(f"Claude Code plugins ({ok_plugins}/{len(CORE_PLUGINS)} installed)")
 
         # 8. Antigravity (agy) sync if installed
-        if has_agy and not no_agy:
+        if (has_agy or has_t3) and not no_agy:
             local_bin = home / ".local" / "bin"
             copy_file(ROOT / "agy" / "agydsp", local_bin / "agydsp", today, dry_run, backups, executable=True, backup_root=backup_base / "bin")
             if plat == "windows":
@@ -705,7 +720,7 @@ def install(
 
             installed.append("Antigravity sync (~/.gemini/ + ~/.local/bin/agydsp)")
 
-    if has_codex or (home / ".codex").is_dir() or shutil.which("codex"):
+    if has_t3 or has_codex or (home / ".codex").is_dir() or shutil.which("codex"):
         added = install_codex_skills(home, codex_commands, codex_skills, dry_run)
         installed.append(f"{added} new Codex/T3 skills (~/.codex/skills/)")
 
@@ -775,10 +790,11 @@ def main(argv=None):
         setup_tools.prepare_path(Path.home())
         found = setup_tools.discover(home, platform)
         if not args.dry_run:
-            failed = [k for k in requested if k in failed or not found[k]]
+            failed = [k for k in requested if not found[k]]
         args.include_all = not args.minimal
     res = install(
         home=home,
+        has_t3=found["t3"] or (home / ".t3").is_dir() or (args.dry_run and "t3" in requested),
         has_codex=found["codex"] or ("codex" in requested and "codex" not in failed),
         has_agy=found["agy"] or ("agy" in requested and "agy" not in failed),
         minimal=args.minimal,
