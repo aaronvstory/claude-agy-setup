@@ -1,6 +1,6 @@
 ---
 allowed-tools: [Bash, Read, Edit, Write, Glob, Grep, Agent, ScheduleWakeup, TodoWrite, WebFetch]
-description: "AFK autopilot: push branch, open PR, run code-reviewer subagent + /gemini + /glm, address findings in a self-scheduled loop. No questions until I'm back."
+description: "AFK autopilot: push branch, open PR, run code-reviewer subagent + /gemini + /glm + Codex Astra, address findings in a self-scheduled loop. No questions until I'm back."
 argument-hint: "[duration=1h] [interval=10m]   e.g. /afk   |   /afk 2h 15m"
 ---
 
@@ -49,15 +49,16 @@ Read this at the start of every iteration to know elapsed time and whether to st
 2. **Commit + push** all uncommitted work on the current branch. Generate a concise commit message that reflects the actual diff.
 3. **Open PR** if none exists for this branch (`gh pr view` to check). Title under 70 chars; body with Summary + Test plan. If a PR already exists, reuse it.
 4. **Save `pr_number`** into state file.
-5. **Kick off code-reviewer subagent** via `Agent` tool against the full branch diff vs. base. Tell it: "Review every changed file on this branch for correctness, cross-platform issues (macOS + Windows path handling, line endings, shell calls, fs casing), security, and obvious bugs. Report findings as a prioritized list with file:line refs."
+5. Follow the provider restrictions and host-specific instructions in `~/.claude/commands/gauntlet.md` for all review rounds. **Kick off code-reviewer subagent** via `Agent` tool against the full branch diff vs. base. Tell it: "Review every changed file on this branch for correctness, cross-platform issues (macOS + Windows path handling, line endings, shell calls, fs casing), security, and obvious bugs. Report findings as a prioritized list with file:line refs."
 6. **Run `/gemini` on the same diff** via the `gemini` skill, in PARALLEL with step 5. It's a different high-quality model and the strongest second opinion available — required before any merge prep. Do NOT trigger GitHub review bots: they're billing-locked / paywalled / rate-limited / silently never run, so waiting on them wastes the loop.
-7. **Skip ahead** to "Schedule next iteration."
+7. **Run Codex GPT-6.3 Astra** in parallel using the read-only reviewer instructions in `~/.claude/commands/gauntlet.md` Step 1(e). Prepare the same full branch diff and scratch directory as Step 0. Use only the review step. Report unavailable reviewers explicitly.
+8. **Skip ahead** to "Schedule next iteration."
 
 ### Iterations 1..N
 
 1. **Read state file.** If `now >= deadline`, jump to "Final wrap-up."
 2. **Fetch PR status:** `gh pr view <pr_number> --json comments,reviews,statusCheckRollup`.
-3. **Diff against last iteration** — collect the code-reviewer subagent's and `/gemini`'s findings from the previous round, plus any real CI failures. Ignore review-bot silence; it is not a signal.
+3. **Diff against last iteration** — collect all reviewers’ findings from the previous round, plus any real CI failures. Ignore review-bot silence; it is not a signal.
 4. **Categorize each finding:**
    - **Actionable** — real bug, real cross-platform issue, real regression. **Fix it.**
    - **False positive** — local-app auth/CSRF warnings, opinions about style, etc. Note and skip.
@@ -66,7 +67,7 @@ Read this at the start of every iteration to know elapsed time and whether to st
 6. **Push** when done. Don't push broken code — if a fix breaks tests, revert that commit and log the attempt.
 7. **Cross-platform sweep (every 2nd iteration):** scan changed files for Windows/macOS portability issues — hardcoded `/` paths, `os.system` calls, shell-specific commands, case-sensitive imports, CRLF/LF mismatches. Fix what's clearly wrong. CLAUDE.md emphasizes cross-platform parity for this user.
 8. **Polish sweep (every 3rd iteration):** pick one rough edge from the codebase that the user would notice — broken error message, missing loading state, dead code, an outdated comment, a TODO that's now stale — and fix it. Don't sprawl: one item per sweep.
-9. **Re-run the code-reviewer subagent, `/gemini` AND `/glm`** (in parallel) if substantial changes since last run (>5 files or >100 LOC changed). Otherwise skip to save tokens.
+9. **Re-run the code-reviewer subagent, `/gemini`, `/glm` and Codex Astra** (in parallel) if substantial changes since last run (>5 files or >100 LOC changed). Otherwise skip to save tokens.
 10. **Whenever you're unsure** about a fix, a trade-off, or an unfamiliar subsystem — run `/gemini` on it even outside the cadence above. A second model's read is cheap next to a bad autonomous decision.
 11. **`/glm` is the third reviewer** (Zhipu GLM-5.4 via `glm-review.sh`): run it alongside the code-reviewer subagent and `/gemini` on every review round. It is a third model family, so it catches what a Claude author and a Claude reviewer both miss. It is a plain HTTPS call, so background it and read the output file — never run it inside a Task subagent.
 12. **Append to `decisions_log`** a one-line entry: `iter N: <what you did> | <what you skipped and why>`.
@@ -85,8 +86,8 @@ Then **stop responding.** The wake-up will re-enter this command.
 
 ### Final wrap-up (deadline reached)
 
-1. Run one last code-reviewer subagent pass, one last `/gemini` pass AND one last `/glm` pass.
-2. Write a final summary comment on the PR with: what was done, what the three reviewers flagged + how addressed, what was skipped + why, and a "ready to merge?" checklist (tests green ✅/❌, code-reviewer clean ✅/❌, gemini clean ✅/❌, glm clean ✅/❌, cross-platform sanity ✅/❌).
+1. Run one last code-reviewer subagent pass, one last `/gemini` pass, one last `/glm` pass and one last Codex Astra pass.
+2. Write a final summary comment on the PR with: what was done, what the reviewers flagged + how addressed, what was skipped + why, and a "ready to merge?" checklist (tests green ✅/❌, code-reviewer clean ✅/❌, gemini clean ✅/❌, glm clean ✅/❌, Codex Astra clean ✅/❌ or skipped with reason, cross-platform sanity ✅/❌).
 3. Print the same summary to chat (so I see it when I return).
 4. **Do not call `ScheduleWakeup` again.** Loop ends.
 5. Leave the state file in place for forensics.

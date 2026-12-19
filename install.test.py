@@ -3,6 +3,9 @@ import json
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
+import io
+import contextlib
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -10,6 +13,119 @@ import install as installer  # noqa: E402
 
 
 class InstallTest(unittest.TestCase):
+    def test_command_upgrade_and_local_override(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            home = Path(tmp)
+            opts = dict(home=home, minimal=True, has_codex=True)
+            dest = home / ".claude/commands/cleanup.md"
+            dest.parent.mkdir(parents=True)
+            dest.write_bytes(b"")
+            installer.install(**opts)
+            self.assertEqual(dest.read_bytes(), b"")
+            skill = home / ".codex/skills/cleanup/SKILL.md"
+            self.assertIn('description: "cleanup"', skill.read_text())
+            dest.unlink()
+            installer.install(**opts)
+            self.assertIn("Repository cleanup", dest.read_text(encoding="utf-8"))
+            stamp = home / ".claude/.setup-kit/cleanup.md.sha256"
+            self.assertTrue(stamp.is_file())
+            dest.write_bytes(b"old version")
+            stamp.write_text(installer.hashlib.sha256(dest.read_bytes()).hexdigest())
+            installer.install(**opts)
+            self.assertIn("Repository cleanup", dest.read_text(encoding="utf-8"))
+            dest.write_bytes(b"local edit")
+            installer.install(**opts)
+            self.assertEqual(dest.read_bytes(), b"local edit")
+
+    def test_t3_without_standalone_clis(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            home = Path(tmp)
+            (home / ".t3").mkdir()
+            (home / ".codex/skills/handoff").mkdir(parents=True)
+            with patch("shutil.which", return_value=None):
+                installer.install(home=home, plat="windows", no_plugins=True, has_agy=False)
+            for root in (".codex", ".gemini"):
+                for name in ("cleanup", "gauntlet", "handoff"):
+                    self.assertTrue((home / root / "skills" / name / "SKILL.md").is_file())
+
+    def test_shell_scripts_use_lf(self):
+        for path in [installer.ROOT / "agy/agydsp", *installer.ROOT.glob("claude/**/*.sh")]:
+            self.assertNotIn(b"\r\n", path.read_bytes(), path.name)
+
+    def test_setup_selection_and_dry_run(self):
+        tools = installer.setup_tools
+        self.assertEqual(tools.selection("codex, T3,codex"), ["t3", "codex"])
+        with self.assertRaises(ValueError):
+            tools.selection("codex,other")
+        found = dict(t3=True, codex=False, claude=False, agy=False)
+        with patch("subprocess.run") as run, contextlib.redirect_stdout(io.StringIO()) as output:
+            self.assertEqual(tools.provision(["t3", "codex"], found, "windows", True), [])
+            run.assert_not_called()
+            self.assertIn("codex/install.ps1", output.getvalue())
+            self.assertNotIn("winget", output.getvalue())
+            run.return_value.returncode = 1
+            self.assertEqual(tools.provision(["t3", "agy"], found, "macos", False), ["agy"])
+            self.assertEqual(run.call_count, 1)
+
+    def test_guided_existing_accounts_and_commands(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            home = Path(tmp)
+            found = dict(t3=True, codex=True, claude=False, agy=False)
+            custom = home / ".claude/commands/a0.md"
+            custom.parent.mkdir(parents=True)
+            custom.write_text("local launcher")
+            with patch.object(Path, "home", return_value=home), patch("builtins.input", return_value=""), \
+                    patch("setup_tools.discover", return_value=found), patch("shutil.which", return_value=None), \
+                    contextlib.redirect_stdout(io.StringIO()):
+                self.assertEqual(installer.main(["--guided", "--no-plugins", "--no-agy"]), 0)
+            self.assertEqual(custom.read_text(), "local launcher")
+            for command in installer.CORE_COMMANDS + installer.OPTIONAL_COMMANDS:
+                skill = home / ".codex/skills" / Path(command).stem / "SKILL.md"
+                self.assertTrue(skill.is_file(), command)
+                self.assertIn(f"~/.claude/commands/{command}", skill.read_text(encoding="utf-8"))
+
+    def test_doctor_and_desktop_detection(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            home = Path(tmp)
+            exe = home / "AppData/Local/Programs/T3Code/T3 Code (Nightly).exe"
+            exe.parent.mkdir(parents=True)
+            exe.touch()
+            self.assertTrue(installer.setup_tools.desktop_present(home, "windows"))
+            desktop = home / ".local/share/applications/t3-code.desktop"
+            desktop.parent.mkdir(parents=True)
+            desktop.touch()
+            self.assertTrue(installer.setup_tools.desktop_present(home, "linux"))
+            with patch.object(installer, "install") as install, patch("shutil.which", return_value=None), \
+                    contextlib.redirect_stdout(io.StringIO()):
+                self.assertEqual(installer.main(["--doctor", "--home", tmp]), 0)
+                install.assert_not_called()
+
+    def test_codex_discovery(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            home = Path(tmp)
+            root = home / ".codex" / "skills"
+            existing = root / "deep" / "SKILL.md"
+            existing.parent.mkdir(parents=True)
+            existing.write_text("custom")
+            shared = home / ".agents" / "skills" / "catchup" / "SKILL.md"
+            shared.parent.mkdir(parents=True)
+            shared.write_text("shared")
+            opts = dict(home=home, plat="macos", no_plugins=True, no_agy=True)
+            installer.install(**opts, minimal=True, dry_run=True)
+            self.assertFalse((root / "gauntlet").exists())
+            installer.install(**opts, minimal=True)
+            for name in ("gauntlet", "handoff", "afk", "analyze-codebase"):
+                body = (root / name / "SKILL.md").read_text(encoding="utf-8")
+                self.assertIn(f"name: {name}\n", body)
+                self.assertIn(f"~/.claude/commands/{name}.md", body)
+            self.assertFalse((root / "glm").exists())
+            self.assertFalse((root / "investigate").exists())
+            installer.install(**opts, include_all=True)
+            self.assertTrue((root / "investigate" / "SKILL.md").exists())
+            self.assertTrue((root / "glm" / "SKILL.md").exists())
+            self.assertEqual(existing.read_text(), "custom")
+            self.assertFalse((root / "catchup").exists())
+
     def test_virgin_macos_with_node(self):
         with tempfile.TemporaryDirectory() as tmp:
             home = Path(tmp)

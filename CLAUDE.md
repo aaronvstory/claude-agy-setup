@@ -30,7 +30,7 @@ venv for pip (system Python is externally managed and `pip install` fails withou
 ## Gauntlet, then merge, then relaunch: no merge gate
 
 1. Before every merge, run `/gauntlet`: a Claude code-reviewer subagent plus reviewers from other
-   model families (GLM, DeepSeek, Gemini), in parallel. Never merge without a different-family pass
+   model families (GLM, DeepSeek, Gemini, Codex GPT-6.3 Astra), in parallel. Never merge without a different-family pass
    on the diff. Setup and prices: `GAUNTLET-SETUP.md`.
 2. Fix what it finds, then squash-merge when the reviews come back good. Do not wait for the user
    to say "merge". Stop and ask only when a real finding is left unfixed.

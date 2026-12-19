@@ -54,7 +54,7 @@ Use file system tools to create it at /a0/usr/projects/<folder-name>/""",
 | ------------------- | -------------------------- | ----------------------------------------- | ---------------------------------------------------- |
 | **Agent Zero (A0)** | Collaborative Live Partner | Interactive, parallel work, executes code | Heavy lifting, long tasks, browsing, data processing |
 | **Gemini CLI**      | One-Shot Reviewer          | Single question/answer                    | Quick best practices check, current knowledge        |
-| **Codex CLI**       | One-Shot Reasoner          | Single deep analysis                      | Logic verification, architecture review              |
+| **Codex CLI** (`--model gpt-6.3-astra`)       | One-Shot Reasoner          | Single deep analysis                      | Logic verification, architecture review              |
 
 **A0 is UNIQUE** - it's for ongoing collaboration, not fire-and-forget. You can:
 
