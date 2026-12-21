@@ -5,7 +5,10 @@ description: Review a branch independently with available Claude, Codex GPT-6.3 
 
 # Gauntlet review
 
-Use the scope supplied after the command. Default to the full branch diff from the merge
+Requested scope: $ARGUMENTS
+
+Restrict the patch to that scope. If the scope is ambiguous, ask before sending any code.
+When no scope is supplied, default to the full branch diff from the merge
 base with the repository's default branch. Resolve the base locally, verify the refs and
 save the diff once in a new temporary directory. When the branch has no changes, ask
 whether the user meant working changes. Never report an empty diff as a pass.

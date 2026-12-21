@@ -757,15 +757,22 @@ def old_review_paths(home):
         path = home / rel
         if path.exists() or path.is_symlink():
             yield path
+    profiles = home / ".t3/userdata/providers/antigravity"
+    for profile in profiles.glob("*/antigravity-acp"):
+        path = profile.parent / "skills/dualcheck"
+        if path.exists() or path.is_symlink():
+            yield path
 
 
 def archive_old_reviews(home, dry_run, no_agy=False):
     for path in old_review_paths(home):
         provider = path.relative_to(home).parts[0]
-        if provider == ".gemini" and no_agy:
+        if provider in (".gemini", ".t3") and no_agy:
             continue
         if provider == ".claude":
             replacements = [home / ".claude/commands/gauntlet.md"]
+        elif provider == ".t3":
+            replacements = [path.parent / "gauntlet/SKILL.md"]
         elif provider == ".gemini":
             replacements = [home / ".gemini/skills/gauntlet/SKILL.md"]
         else:
@@ -778,7 +785,11 @@ def archive_old_reviews(home, dry_run, no_agy=False):
               f" to {_short_home_path(dest, home)}")
         if not dry_run:
             dest.parent.mkdir(parents=True, exist_ok=True)
-            path.rename(dest)
+            try:
+                shutil.move(str(path), str(dest))
+            except OSError as exc:
+                raise SystemExit(f"Could not archive {_short_home_path(path, home)}. "
+                                 f"Check permissions and close clients before retrying (error {exc.errno}).")
 
 
 def install_gauntlet(home, dry_run=False, no_agy=False):
@@ -800,7 +811,7 @@ def install_gauntlet(home, dry_run=False, no_agy=False):
         "---\nname: gauntlet\ndescription: Review a branch with Claude, Codex GPT-6.3 Astra, "
         "Gemini, GLM and DeepSeek.\n---\n\n"
         "Read and follow `~/.claude/commands/gauntlet.md` for this request. "
-        "Pass through arguments and follow the current provider rules.\n"
+        "Pass through the user’s trailing text as `$ARGUMENTS` and follow the current provider rules.\n"
     )
     for entry in targets[1:]:
         if entry.is_file() and "~/.claude/commands/gauntlet.md" not in entry.read_text(encoding="utf-8"):

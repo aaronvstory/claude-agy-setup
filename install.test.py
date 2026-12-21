@@ -60,6 +60,9 @@ class InstallTest(unittest.TestCase):
             old.write_text("legacy")
             profile = home / ".t3/userdata/providers/antigravity/test"
             (profile / "antigravity-acp").mkdir(parents=True)
+            legacy = profile / "skills/dualcheck/SKILL.md"
+            legacy.parent.mkdir(parents=True)
+            legacy.write_text("legacy")
             args = ["--home", tmp, "--gauntlet-only", "--replace-dualcheck"]
             installer.main(args + ["--dry-run"])
             self.assertTrue(old.exists())
@@ -67,6 +70,7 @@ class InstallTest(unittest.TestCase):
             with patch("builtins.input", side_effect=["G", "y"]):
                 installer.main(["--home", tmp, "--guided"])
             self.assertFalse(old.exists())
+            self.assertFalse(legacy.exists())
             self.assertEqual((home / ".review-backups/.agents/skills/dualcheck/SKILL.md").read_text(), "legacy")
             for root in (home / ".codex", home / ".gemini", profile):
                 body = (root / "skills/gauntlet/SKILL.md").read_text(encoding="utf-8")
@@ -74,6 +78,7 @@ class InstallTest(unittest.TestCase):
             command = (home / ".claude/commands/gauntlet.md").read_text(encoding="utf-8")
             self.assertIn("gpt-6.3-astra", command)
             self.assertIn("Review only", command)
+            self.assertIn("$ARGUMENTS", command)
             self.assertEqual(list((home / ".claude/commands").iterdir()), [home / ".claude/commands/gauntlet.md"])
             for rel in (".claude/settings.json", ".claude/CLAUDE.md", ".claude/skills", ".codex/AGENTS.md"):
                 self.assertFalse((home / rel).exists())
