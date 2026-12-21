@@ -72,7 +72,7 @@ class InstallTest(unittest.TestCase):
             self.assertFalse(old.exists())
             self.assertFalse(legacy.exists())
             self.assertEqual((home / ".review-backups/.agents/skills/dualcheck/SKILL.md").read_text(), "legacy")
-            for root in (home / ".codex", home / ".gemini", profile):
+            for root in (home / ".codex", home / ".gemini", home / ".gemini/config"):
                 body = (root / "skills/gauntlet/SKILL.md").read_text(encoding="utf-8")
                 self.assertIn("~/.claude/commands/gauntlet.md", body)
             command = (home / ".claude/commands/gauntlet.md").read_text(encoding="utf-8")

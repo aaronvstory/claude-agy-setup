@@ -753,15 +753,16 @@ def old_review_paths(home):
     for rel in (".claude/commands/dualcheck.md", ".codex/prompts/dualcheck.md",
                 ".claude/skills/dualcheck", ".codex/skills/dualcheck",
                 ".agents/skills/dualcheck", ".gemini/skills/dualcheck",
-                ".gemini/config/skills/dualcheck"):
+                ".gemini/config/skills/dualcheck", ".gemini/antigravity-cli/skills/dualcheck"):
         path = home / rel
         if path.exists() or path.is_symlink():
             yield path
     profiles = home / ".t3/userdata/providers/antigravity"
     for profile in profiles.glob("*/antigravity-acp"):
-        path = profile.parent / "skills/dualcheck"
-        if path.exists() or path.is_symlink():
-            yield path
+        for subdir in ("skills", "config/skills", "antigravity-cli/skills"):
+            path = profile.parent / subdir / "dualcheck"
+            if path.exists() or path.is_symlink():
+                yield path
 
 
 def archive_old_reviews(home, dry_run, no_agy=False):
@@ -771,10 +772,9 @@ def archive_old_reviews(home, dry_run, no_agy=False):
             continue
         if provider == ".claude":
             replacements = [home / ".claude/commands/gauntlet.md"]
-        elif provider == ".t3":
-            replacements = [path.parent / "gauntlet/SKILL.md"]
-        elif provider == ".gemini":
-            replacements = [home / ".gemini/skills/gauntlet/SKILL.md"]
+        elif provider in (".t3", ".gemini"):
+            replacements = [home / ".gemini/config/skills/gauntlet/SKILL.md",
+                            home / ".gemini/skills/gauntlet/SKILL.md"]
         else:
             replacements = [home / root / "skills/gauntlet/SKILL.md" for root in (".agents", ".codex")]
         if not dry_run and not any(item.is_file() and item.stat().st_size for item in replacements):
@@ -802,9 +802,8 @@ def install_gauntlet(home, dry_run=False, no_agy=False):
     targets.append(home / ".codex/skills/gauntlet/SKILL.md")
     if not no_agy:
         targets.append(home / ".gemini/skills/gauntlet/SKILL.md")
-        profiles = home / ".t3/userdata/providers/antigravity"
-        for profile in profiles.glob("*/antigravity-acp"):
-            targets.append(profile.parent / "skills/gauntlet/SKILL.md")
+        # T3 scans this shared directory even before a new profile has skills.json.
+        targets.append(home / ".gemini/config/skills/gauntlet/SKILL.md")
 
     # Adapters follow the canonical command if the user later chooses the full kit.
     adapter = (
@@ -821,7 +820,10 @@ def install_gauntlet(home, dry_run=False, no_agy=False):
         rel = Path("skills/glm") / name
         files.append((ROOT / "claude" / rel, home / ".config/gauntlet" / name))
     for src, dest in files:
-        if not src.is_file() or is_link_or_junction(dest) or is_link_or_junction(dest.parent):
+        components = [dest, *dest.parents][:len(dest.relative_to(home).parts)]
+        if (not src.is_file() or any(is_link_or_junction(part) for part in components)
+                or (dest.exists() and not dest.is_file())
+                or any(part.exists() and not part.is_dir() for part in components[1:])):
             raise SystemExit(f"Check source or linked destination for {_short_home_path(dest, home)}")
     backups = []
     for src, dest in files:
