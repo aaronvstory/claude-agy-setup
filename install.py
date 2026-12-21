@@ -759,8 +759,20 @@ def old_review_paths(home):
             yield path
 
 
-def archive_old_reviews(home, dry_run):
+def archive_old_reviews(home, dry_run, no_agy=False):
     for path in old_review_paths(home):
+        provider = path.relative_to(home).parts[0]
+        if provider == ".gemini" and no_agy:
+            continue
+        if provider == ".claude":
+            replacements = [home / ".claude/commands/gauntlet.md"]
+        elif provider == ".gemini":
+            replacements = [home / ".gemini/skills/gauntlet/SKILL.md"]
+        else:
+            replacements = [home / root / "skills/gauntlet/SKILL.md" for root in (".agents", ".codex")]
+        if not dry_run and not any(item.is_file() and item.stat().st_size for item in replacements):
+            print(f"  No replacement for {_short_home_path(path, home)}. Keeping it.")
+            continue
         dest = _unique_path(home / ".review-backups" / path.relative_to(home))
         print(f"  {'Would archive' if dry_run else 'Archiving'} {_short_home_path(path, home)}"
               f" to {_short_home_path(dest, home)}")
@@ -774,13 +786,25 @@ def install_gauntlet(home, dry_run=False, no_agy=False):
     source = ROOT / "skills/gauntlet/SKILL.md"
     targets = [home / ".claude/commands/gauntlet.md"]
     shared = home / ".agents/skills/gauntlet/SKILL.md"
-    targets.append(shared if shared.is_file() else home / ".codex/skills/gauntlet/SKILL.md")
+    if shared.exists() or (home / ".claude/skills/gauntlet/SKILL.md").exists():
+        raise SystemExit("Existing shared or Claude gauntlet skill detected. Resolve that conflict before installing.")
+    targets.append(home / ".codex/skills/gauntlet/SKILL.md")
     if not no_agy:
         targets.append(home / ".gemini/skills/gauntlet/SKILL.md")
         profiles = home / ".t3/userdata/providers/antigravity"
         for profile in profiles.glob("*/antigravity-acp"):
             targets.append(profile.parent / "skills/gauntlet/SKILL.md")
 
+    # Adapters follow the canonical command if the user later chooses the full kit.
+    adapter = (
+        "---\nname: gauntlet\ndescription: Review a branch with Claude, Codex GPT-6.3 Astra, "
+        "Gemini, GLM and DeepSeek.\n---\n\n"
+        "Read and follow `~/.claude/commands/gauntlet.md` for this request. "
+        "Pass through arguments and follow the current provider rules.\n"
+    )
+    for entry in targets[1:]:
+        if entry.is_file() and "~/.claude/commands/gauntlet.md" not in entry.read_text(encoding="utf-8"):
+            raise SystemExit(f"Existing custom {_short_home_path(entry, home)}. Resolve the conflict first.")
     files = [(source, dest) for dest in targets]
     for name in ("glm-review.sh", "glm_call.py"):
         rel = Path("skills/glm") / name
@@ -791,7 +815,7 @@ def install_gauntlet(home, dry_run=False, no_agy=False):
     backups = []
     for src, dest in files:
         # Normalize old Windows checkouts too. Never rewrite users' other review tools.
-        body = src.read_text(encoding="utf-8")
+        body = adapter if dest in targets[1:] else src.read_text(encoding="utf-8")
         if src.name == "glm-review.sh":
             body = body.replace("$HOME/.claude/skills/glm/glm_call.py", "$HOME/.config/gauntlet/glm_call.py")
         if dest.is_file() and dest.read_bytes() == body.encode("utf-8"):
@@ -835,7 +859,7 @@ def main(argv=None):
     if args.gauntlet_only:
         install_gauntlet(home, args.dry_run, args.no_agy)
         if args.replace_dualcheck:
-            archive_old_reviews(home, args.dry_run)
+            archive_old_reviews(home, args.dry_run, args.no_agy)
         return 0
     platform = detect_platform()
     setup_tools.prepare_path(Path.home())
@@ -879,7 +903,7 @@ def main(argv=None):
     )
 
     if args.replace_dualcheck and not failed and (args.dry_run or (home / ".claude/commands/gauntlet.md").is_file()):
-        archive_old_reviews(home, args.dry_run)
+        archive_old_reviews(home, args.dry_run, args.no_agy)
     tag = "[dry-run] " if res["dry_run"] else ""
     print(f"{tag}claude-agy-setup installed ({res['platform']}):")
     for item in res["installed"]:
