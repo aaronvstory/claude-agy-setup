@@ -52,6 +52,35 @@ class InstallTest(unittest.TestCase):
         for path in [installer.ROOT / "agy/agydsp", *installer.ROOT.glob("claude/**/*.sh")]:
             self.assertNotIn(b"\r\n", path.read_bytes(), path.name)
 
+    def test_gauntlet_only_upgrade(self):
+        with tempfile.TemporaryDirectory() as tmp, contextlib.redirect_stdout(io.StringIO()):
+            home = Path(tmp)
+            old = home / ".agents/skills/dualcheck/SKILL.md"
+            old.parent.mkdir(parents=True)
+            old.write_text("legacy")
+            profile = home / ".t3/userdata/providers/antigravity/test"
+            (profile / "antigravity-acp").mkdir(parents=True)
+            args = ["--home", tmp, "--gauntlet-only", "--replace-dualcheck"]
+            installer.main(args + ["--dry-run"])
+            self.assertTrue(old.exists())
+            self.assertFalse((home / ".claude").exists())
+            with patch("builtins.input", side_effect=["G", "y"]):
+                installer.main(["--home", tmp, "--guided"])
+            self.assertFalse(old.exists())
+            self.assertEqual((home / ".review-backups/.agents/skills/dualcheck/SKILL.md").read_text(), "legacy")
+            for root in (home / ".codex", home / ".gemini", profile):
+                body = (root / "skills/gauntlet/SKILL.md").read_text(encoding="utf-8")
+                self.assertIn("gpt-6.3-astra", body)
+                self.assertIn("Review only", body)
+            self.assertEqual(list((home / ".claude/commands").iterdir()), [home / ".claude/commands/gauntlet.md"])
+            for rel in (".claude/settings.json", ".claude/CLAUDE.md", ".claude/skills", ".codex/AGENTS.md"):
+                self.assertFalse((home / rel).exists())
+            helper = home / ".config/gauntlet/glm-review.sh"
+            self.assertIn("$HOME/.config/gauntlet/glm_call.py", helper.read_text(encoding="utf-8"))
+            self.assertTrue(helper.with_name("glm_call.py").exists())
+            installer.main(args)
+            self.assertFalse((home / ".review-backups/.codex").exists())
+
     def test_setup_selection_and_dry_run(self):
         tools = installer.setup_tools
         self.assertEqual(tools.selection("codex, T3,codex"), ["t3", "codex"])
