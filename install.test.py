@@ -52,6 +52,57 @@ class InstallTest(unittest.TestCase):
         for path in [installer.ROOT / "agy/agydsp", *installer.ROOT.glob("claude/**/*.sh")]:
             self.assertNotIn(b"\r\n", path.read_bytes(), path.name)
 
+    def test_gauntlet_only_upgrade(self):
+        with tempfile.TemporaryDirectory() as tmp, contextlib.redirect_stdout(io.StringIO()):
+            home = Path(tmp)
+            old = home / ".agents/skills/dualcheck/SKILL.md"
+            old.parent.mkdir(parents=True)
+            old.write_text("legacy")
+            profile = home / ".t3/userdata/providers/antigravity/test"
+            (profile / "antigravity-acp").mkdir(parents=True)
+            legacy = profile / "skills/dualcheck/SKILL.md"
+            legacy.parent.mkdir(parents=True)
+            legacy.write_text("legacy")
+            args = ["--home", tmp, "--gauntlet-only", "--replace-dualcheck"]
+            installer.main(args + ["--dry-run"])
+            self.assertTrue(old.exists())
+            self.assertFalse((home / ".claude").exists())
+            with patch("builtins.input", side_effect=["G", "y"]):
+                installer.main(["--home", tmp, "--guided"])
+            self.assertFalse(old.exists())
+            self.assertFalse(legacy.exists())
+            self.assertEqual((home / ".review-backups/.agents/skills/dualcheck/SKILL.md").read_text(), "legacy")
+            for root in (home / ".codex", home / ".gemini", home / ".gemini/config"):
+                body = (root / "skills/gauntlet/SKILL.md").read_text(encoding="utf-8")
+                self.assertIn("~/.claude/commands/gauntlet.md", body)
+            command = (home / ".claude/commands/gauntlet.md").read_text(encoding="utf-8")
+            self.assertIn("gpt-6.3-astra", command)
+            self.assertIn("Review only", command)
+            self.assertIn("$ARGUMENTS", command)
+            self.assertEqual(list((home / ".claude/commands").iterdir()), [home / ".claude/commands/gauntlet.md"])
+            for rel in (".claude/settings.json", ".claude/CLAUDE.md", ".claude/skills", ".codex/AGENTS.md"):
+                self.assertFalse((home / rel).exists())
+            helper = home / ".config/gauntlet/glm-review.sh"
+            self.assertIn("$HOME/.config/gauntlet/glm_call.py", helper.read_text(encoding="utf-8"))
+            self.assertTrue(helper.with_name("glm_call.py").exists())
+            installer.main(args)
+            self.assertFalse((home / ".review-backups/.codex").exists())
+
+    def test_upgrade_keeps_skipped_providers_and_custom_skills(self):
+        with tempfile.TemporaryDirectory() as tmp, contextlib.redirect_stdout(io.StringIO()):
+            home = Path(tmp)
+            old = home / ".gemini/skills/dualcheck/SKILL.md"
+            old.parent.mkdir(parents=True)
+            old.write_text("old")
+            installer.main(["--home", tmp, "--gauntlet-only", "--replace-dualcheck", "--no-agy"])
+            self.assertTrue(old.exists())
+            shared = home / ".agents/skills/gauntlet/SKILL.md"
+            shared.parent.mkdir(parents=True)
+            shared.write_text("mine")
+            with self.assertRaises(SystemExit):
+                installer.install_gauntlet(home)
+            self.assertEqual(shared.read_text(), "mine")
+
     def test_setup_selection_and_dry_run(self):
         tools = installer.setup_tools
         self.assertEqual(tools.selection("codex, T3,codex"), ["t3", "codex"])

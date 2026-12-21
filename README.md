@@ -6,6 +6,24 @@ configuration and adds the full portable command and skill collection.
 
 [Browse the setup and command catalog](https://mindful-fennel-tq8q.here.now/)
 
+## Just want Gauntlet?
+
+Paste this with the repo link into your coding assistant.
+
+> Install only /gauntlet from this repo. Archive my old /dualcheck, keep my other settings,
+> and verify /gauntlet appears in T3 Code without starting a review.
+
+Or run `python3 install.py --gauntlet-only --replace-dualcheck` from the checkout
+(Windows `python install.py --gauntlet-only --replace-dualcheck`). For an older clone,
+run `git pull --ff-only` first. Without an old command, `--gauntlet-only` is enough.
+The replacement moves legacy entries to `~/.review-backups/`. No global rules, hooks or plugins change.
+
+Start a fresh thread, type `/gauntlet` and select the matching skill. The
+[standalone skill](skills/gauntlet/SKILL.md) only reviews. It uses available Claude,
+Codex GPT-6.3 Astra, Gemini, GLM and DeepSeek access and reports skipped reviewers.
+The last two need an OpenRouter key. Use Git Bash on Windows for the review helpers.
+The full kit also includes automatic fixes and merge steps.
+
 ## Have an AI coding assistant already?
 
 Paste this with the repository link into your assistant.
@@ -32,7 +50,7 @@ git clone https://github.com/aaronvstory/claude-agy-setup ~/claude-agy-setup && 
 git clone https://github.com/aaronvstory/claude-agy-setup "$HOME\claude-agy-setup"; if ($LASTEXITCODE -eq 0) { python "$HOME\claude-agy-setup\install.py" --guided }
 ```
 
-At the prompt, enter a comma-separated list like `t3,codex` or `t3,claude,agy`.
+Choose **G** for Gauntlet alone or **Enter** for the full kit. For the full kit, enter a comma-separated list like `t3,codex` or `t3,claude,agy`.
 Press Enter to keep just the tools already installed. Existing providers remain available.
 The installer never buys a subscription or asks you to paste passwords or tokens.
 

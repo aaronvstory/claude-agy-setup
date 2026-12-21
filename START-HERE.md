@@ -3,6 +3,13 @@
 For a user who shared this repository, install the full portable kit for their own accounts.
 Use the active assistant. No particular provider, payment or API key is required to start.
 
+**Offer Gauntlet by itself or the full kit** when the user shares just the link.
+If they want Gauntlet alone, skip provider installation and the full preset.
+After step 1, run `python3 install.py --gauntlet-only` (Windows `python install.py --gauntlet-only`).
+For a requested upgrade from Dualcheck, append `--replace-dualcheck` to archive the old entries.
+Verify autocomplete in a new thread, report missing providers and stop. Never run the full
+installer as a follow-up to a standalone request.
+
 1. Check Git and Python 3. Help install missing prerequisites from the official links in
    [README.md](README.md). Clone this repository into a new folder or reuse its checkout.
    For an existing clean checkout, update with `git pull --ff-only`. Preserve local edits.

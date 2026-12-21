@@ -6,6 +6,7 @@ Safe to re-run: merges rules and settings without wiping your existing config or
 
 Usage:
     python3 install.py                # Recommended preset (zero questions)
+    python3 install.py --gauntlet-only # Just the standalone review workflow
     python3 install.py --minimal      # Rules, core commands, and code-reviewer agent only
     python3 install.py --all          # Recommended plus optional commands
     python3 install.py --auto-yes     # Also install permission-autoyes.js (opt-in)
@@ -748,9 +749,105 @@ def _short_home_path(path, home):
         return path.name
 
 
+def old_review_paths(home):
+    for rel in (".claude/commands/dualcheck.md", ".codex/prompts/dualcheck.md",
+                ".claude/skills/dualcheck", ".codex/skills/dualcheck",
+                ".agents/skills/dualcheck", ".gemini/skills/dualcheck",
+                ".gemini/config/skills/dualcheck", ".gemini/antigravity-cli/skills/dualcheck"):
+        path = home / rel
+        if path.exists() or path.is_symlink():
+            yield path
+    profiles = home / ".t3/userdata/providers/antigravity"
+    for profile in profiles.glob("*/antigravity-acp"):
+        for subdir in ("skills", "config/skills", "antigravity-cli/skills"):
+            path = profile.parent / subdir / "dualcheck"
+            if path.exists() or path.is_symlink():
+                yield path
+
+
+def archive_old_reviews(home, dry_run, no_agy=False):
+    for path in old_review_paths(home):
+        provider = path.relative_to(home).parts[0]
+        if provider in (".gemini", ".t3") and no_agy:
+            continue
+        if provider == ".claude":
+            replacements = [home / ".claude/commands/gauntlet.md"]
+        elif provider in (".t3", ".gemini"):
+            replacements = [home / ".gemini/config/skills/gauntlet/SKILL.md",
+                            home / ".gemini/skills/gauntlet/SKILL.md"]
+        else:
+            replacements = [home / root / "skills/gauntlet/SKILL.md" for root in (".agents", ".codex")]
+        if not dry_run and not any(item.is_file() and item.stat().st_size for item in replacements):
+            print(f"  No replacement for {_short_home_path(path, home)}. Keeping it.")
+            continue
+        dest = _unique_path(home / ".review-backups" / path.relative_to(home))
+        print(f"  {'Would archive' if dry_run else 'Archiving'} {_short_home_path(path, home)}"
+              f" to {_short_home_path(dest, home)}")
+        if not dry_run:
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            try:
+                shutil.move(str(path), str(dest))
+            except OSError as exc:
+                raise SystemExit(f"Could not archive {_short_home_path(path, home)}. "
+                                 f"Check permissions and close clients before retrying (error {exc.errno}).")
+
+
+def install_gauntlet(home, dry_run=False, no_agy=False):
+    """Install only the read-only review command and its two helper files."""
+    source = ROOT / "skills/gauntlet/SKILL.md"
+    targets = [home / ".claude/commands/gauntlet.md"]
+    shared = home / ".agents/skills/gauntlet/SKILL.md"
+    if shared.exists() or (home / ".claude/skills/gauntlet/SKILL.md").exists():
+        raise SystemExit("Existing shared or Claude gauntlet skill detected. Resolve that conflict before installing.")
+    targets.append(home / ".codex/skills/gauntlet/SKILL.md")
+    if not no_agy:
+        targets.append(home / ".gemini/skills/gauntlet/SKILL.md")
+        # T3 scans this shared directory even before a new profile has skills.json.
+        targets.append(home / ".gemini/config/skills/gauntlet/SKILL.md")
+
+    # Adapters follow the canonical command if the user later chooses the full kit.
+    adapter = (
+        "---\nname: gauntlet\ndescription: Review a branch with Claude, Codex GPT-6.3 Astra, "
+        "Gemini, GLM and DeepSeek.\n---\n\n"
+        "Read and follow `~/.claude/commands/gauntlet.md` for this request. "
+        "Pass through the user’s trailing text as `$ARGUMENTS` and follow the current provider rules.\n"
+    )
+    for entry in targets[1:]:
+        if entry.is_file() and "~/.claude/commands/gauntlet.md" not in entry.read_text(encoding="utf-8"):
+            raise SystemExit(f"Existing custom {_short_home_path(entry, home)}. Resolve the conflict first.")
+    files = [(source, dest) for dest in targets]
+    for name in ("glm-review.sh", "glm_call.py"):
+        rel = Path("skills/glm") / name
+        files.append((ROOT / "claude" / rel, home / ".config/gauntlet" / name))
+    for src, dest in files:
+        components = [dest, *dest.parents][:len(dest.relative_to(home).parts)]
+        if (not src.is_file() or any(is_link_or_junction(part) for part in components)
+                or (dest.exists() and not dest.is_file())
+                or any(part.exists() and not part.is_dir() for part in components[1:])):
+            raise SystemExit(f"Check source or linked destination for {_short_home_path(dest, home)}")
+    backups = []
+    for src, dest in files:
+        # Normalize old Windows checkouts too. Never rewrite users' other review tools.
+        body = adapter if dest in targets[1:] else src.read_text(encoding="utf-8")
+        if src.name == "glm-review.sh":
+            body = body.replace("$HOME/.claude/skills/glm/glm_call.py", "$HOME/.config/gauntlet/glm_call.py")
+        if dest.is_file() and dest.read_bytes() == body.encode("utf-8"):
+            continue
+        backup_file(dest, date.today().isoformat(), dry_run, backups,
+                    backup_root=home / ".review-backups" / dest.parent.relative_to(home))
+        write_text_lf(dest, body, dry_run)
+    for backup in backups:
+        print("  Backup " + _short_home_path(backup, home))
+    print("Would install /gauntlet" if dry_run else "Installed /gauntlet (review only).")
+    print("Open a new T3 thread and type /gauntlet. Select /skill:gauntlet in Codex.")
+    print("Uses available providers. GLM and DeepSeek require OpenRouter access.")
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description="Zero-prompt installer for claude-agy-setup.")
     mode = ap.add_mutually_exclusive_group()
+    mode.add_argument("--gauntlet-only", action="store_true", help="Install only the review-only Gauntlet workflow.")
+    ap.add_argument("--replace-dualcheck", action="store_true", help="Archive legacy Dualcheck entries after installation.")
     mode.add_argument("--doctor", action="store_true", help="Check tools and sign-in status without installing.")
     mode.add_argument("--guided", action="store_true", help="Choose providers once and install all portable commands.")
     mode.add_argument("--setup", metavar="TOOLS", help="Install missing tools only, e.g. t3,codex,claude,agy, then the full kit.")
@@ -764,6 +861,19 @@ def main(argv=None):
     args = ap.parse_args(argv)
 
     home = Path(args.home) if args.home else Path.home()
+    if args.guided:
+        print("The full kit includes /gauntlet and automation. Gauntlet alone only reviews.")
+        preset = input("Type G for Gauntlet only, or Enter for the full kit: ").strip().lower()
+        if preset not in ("", "full", "g", "gauntlet"):
+            ap.error("Choose G or Enter.")
+        args.gauntlet_only = preset in ("g", "gauntlet")
+        if not args.replace_dualcheck and any(old_review_paths(home)):
+            args.replace_dualcheck = input("Archive the old /dualcheck after setup? [y/N] ").strip().lower() in ("y", "yes")
+    if args.gauntlet_only:
+        install_gauntlet(home, args.dry_run, args.no_agy)
+        if args.replace_dualcheck:
+            archive_old_reviews(home, args.dry_run, args.no_agy)
+        return 0
     platform = detect_platform()
     setup_tools.prepare_path(Path.home())
     found = setup_tools.discover(home, platform)
@@ -805,6 +915,8 @@ def main(argv=None):
         dry_run=args.dry_run,
     )
 
+    if args.replace_dualcheck and not failed and (args.dry_run or (home / ".claude/commands/gauntlet.md").is_file()):
+        archive_old_reviews(home, args.dry_run, args.no_agy)
     tag = "[dry-run] " if res["dry_run"] else ""
     print(f"{tag}claude-agy-setup installed ({res['platform']}):")
     for item in res["installed"]:

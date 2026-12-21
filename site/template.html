@@ -30,6 +30,7 @@ h1{font-size:clamp(2.2rem,5vw,3.4rem);line-height:1.05;letter-spacing:-.03em;mar
 .btn svg{width:1.05rem;height:1.05rem}
 .status{font-size:.9rem;color:var(--soft);min-width:6rem}
 .facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(15rem,1fr));gap:2.5rem;padding:2.5rem 0 3rem;border-top:1px solid var(--rule);border-bottom:1px solid var(--rule)}
+#gauntlet .btn{margin-top:1rem}#gauntlet p+p{margin-top:.6rem}#setup-text{overflow-wrap:anywhere}
 .facts h2{font-size:1.25rem;margin:0 0 .5rem;letter-spacing:-.01em}
 .facts p,.facts ol{margin:0;color:var(--soft)}
 .facts ol{padding-left:1.2rem}.facts li{margin:.2rem 0}
@@ -83,17 +84,22 @@ footer p{margin:.2rem 0}
     <h2>How install works</h2>
     <ol>
       <li>Give the link to your coding assistant and ask it to read START-HERE.md, or run <code>install.py --guided</code>.</li>
-      <li>Pick the missing tools to install. The setup backs up existing files and adds the full portable command set.</li>
-      <li>Sign in with your own provider, open a fresh T3 Code thread and type <code>/handoff</code>.</li>
+      <li>Choose <strong>G</strong> for Gauntlet alone or Enter for the full setup.</li>
+      <li>Sign in with your provider, open a fresh T3 Code thread and type <code>/gauntlet</code>.</li>
     </ol>
   </div>
   <div>
     <h2>Used every day</h2>
     <p>This is the owner's real setup, in daily use in Claude Code and agy on Windows and a Mac. Paths adapt to your machine.</p>
   </div>
-  <div>
-    <h2>Review before merge</h2>
-    <p><a href="#commands">/gauntlet</a> runs five reviewers from different model families on every branch: Claude, GLM, DeepSeek, Gemini and Codex GPT-6.3 Astra.</p>
+  <div id="gauntlet">
+    <h2>Just want Gauntlet?</h2>
+    <p><a href="#commands">/gauntlet</a> can run five independent reviewers: Claude, GLM, DeepSeek, Gemini and Codex GPT-6.3 Astra.</p>
+    <p>Paste the setup prompt into your coding assistant. This version only reviews. It archives the old command after installation.</p>
+    <p><a href="{{REPO}}#just-want-gauntlet">Manual install instructions</a></p>
+    <button type="button" class="btn" id="copy-gauntlet">Copy Gauntlet setup prompt</button>
+    <span id="gauntlet-status" class="status" role="status"></span>
+    <p id="setup-text" hidden>Install only /gauntlet from {{REPO}}. Read START-HERE.md and run install.py --gauntlet-only --replace-dualcheck using Python 3. Keep my other settings. Verify T3 Code autocomplete without submitting a review.</p>
   </div>
 </section>
 
@@ -111,6 +117,17 @@ footer p{margin:.2rem 0}
 </div>
 <script>
 (() => {
+  const setup = document.getElementById('setup-text');
+  document.getElementById('copy-gauntlet').addEventListener('click', async () => {
+    const status = document.getElementById('gauntlet-status');
+    try {
+      await navigator.clipboard.writeText(setup.textContent);
+      status.textContent = 'Copied';
+    } catch {
+      setup.hidden = false;
+      status.textContent = 'Select and copy the prompt below';
+    }
+  });
   const btn = document.getElementById('copy'), st = document.getElementById('copied');
   btn.addEventListener('click', async () => {
     try { await navigator.clipboard.writeText(document.getElementById('repo').textContent); st.textContent = 'Copied'; }
