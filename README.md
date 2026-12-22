@@ -1,8 +1,13 @@
 # Set up T3 Code, Codex, Claude Code and Antigravity
 
-**Got this link from a friend?** Pick the tools you use. One provider is enough.
-The guided installer checks this computer, installs missing tools you select, backs up
-configuration and adds the full portable command and skill collection.
+**For code review alone, choose Gauntlet only.** To set up a development environment,
+choose the full kit. Both work with your own accounts.
+
+| Choose | What changes |
+|---|---|
+| **Gauntlet only** | Installs a read-only review command, skill entries and two local helpers. Leaves global rules, permission settings and plugins alone. |
+| **Full kit** | Adds 25 commands, bundled skills, global working rules, hooks, plugins and a status line. Its Gauntlet workflow can fix code, push and merge. |
+| **Check this computer** | `python3 install.py --doctor` reports detected tools and provider sign-in status without installing the kit. |
 
 [Browse the setup and command catalog](https://mindful-fennel-tq8q.here.now/)
 
@@ -13,16 +18,27 @@ Paste this with the repo link into your coding assistant.
 > Install only /gauntlet from this repo. Archive my old /dualcheck, keep my other settings,
 > and verify /gauntlet appears in T3 Code without starting a review.
 
-Or run `python3 install.py --gauntlet-only --replace-dualcheck` from the checkout
-(Windows `python install.py --gauntlet-only --replace-dualcheck`). For an older clone,
-run `git pull --ff-only` first. Without an old command, `--gauntlet-only` is enough.
-The replacement moves legacy entries to `~/.review-backups/`. No global rules, hooks or plugins change.
+From a checkout or extracted repository ZIP, run the command for your system.
+
+| System | Install only Gauntlet |
+|---|---|
+| macOS / Linux | `python3 install.py --gauntlet-only` |
+| Windows | `python install.py --gauntlet-only` |
+
+**Upgrading from Dualcheck?** Append `--replace-dualcheck` to move the old entries
+to `~/.review-backups/` after installation. Add `--dry-run` to preview the changes.
+If a custom Gauntlet skill already exists, check the reported path before replacing it.
 
 Start a fresh thread, type `/gauntlet` and select the matching skill. The
 [standalone skill](skills/gauntlet/SKILL.md) only reviews. It uses available Claude,
 Codex GPT-6.3 Astra, Gemini, GLM and DeepSeek access and reports skipped reviewers.
 The last two need an OpenRouter key. Use Git Bash on Windows for the review helpers.
-The full kit also includes automatic fixes and merge steps.
+One reviewer can still give feedback. Fewer than two independent results count as incomplete coverage.
+
+**Before reviewing private code**, confirm that you can share the patch with the selected
+providers. Reviews can send code outside your computer and incur charges. Never include
+credentials in a patch or paste them into a chat. The public repository and setup page
+identify the hosting account. A repository link is not anonymous.
 
 ## Have an AI coding assistant already?
 
@@ -69,7 +85,8 @@ Extra commands for external apps require those apps to be installed and configur
 
 Run `python3 install.py --doctor` to check detection again. In T3 Code start a fresh thread,
 type `/handoff` and check suggestions before running anything. See [all commands](INVENTORY.md).
-Update from the checkout with `git pull --ff-only` then `python3 install.py --all`.
+To update a Git checkout, run `git pull --ff-only`, then rerun the preset you chose.
+Keep `--gauntlet-only` for standalone review. Use `--all` only for the full kit.
 Use `python` on Windows.
 
 ## Already configured?
@@ -86,14 +103,14 @@ python3 install.py --no-plugins   # skip plugin installs
 python3 install.py --auto-yes     # opt in to permission-autoyes.js
 ```
 
-## What gets installed
+## What the full kit includes
 
 | Group | What you get | Needs |
 |---|---|---|
 | Rules | Global working rules (`CLAUDE.md`), merged below any rules you already have | - |
-| Slash commands | `/catchup`, `/handoff`, `/gauntlet`, `/afk`, `/analyze-codebase`, `/deep`, `/superpowers-*` | Some need `gh` |
+| Slash commands | `/catchup`, `/handoff`, `/gauntlet`, `/afk`, `/analyze-codebase`, `/deep`, `/superpowers-*` | 11 core and 14 optional commands. Some need `gh` |
 | Skills | Design (`impeccable`, `better-*`), writing (`unslop`), PR review, browser automation, `mactuneup` (Mac), `wintuneup` (Windows) | Some need a CLI |
-| Review gauntlet | Claude, GLM, DeepSeek, Gemini and Codex GPT-6.3 Astra review your branch in parallel before a merge | OpenRouter or apikey.fun key (add later); Gemini is free with Google AI Pro/Ultra |
+| Review gauntlet | Claude, GLM, DeepSeek, Gemini and Codex GPT-6.3 Astra review your branch in parallel before a merge | Configured provider accounts, model access and a key for GLM and DeepSeek |
 | Status line | Model, folder, git, context bar, cost. In agy it also shows the plan quota. | Node |
 | Hooks & scripts | Security skill guard, design gate, PII publish guard, slow-suite guard, reflect boost | Node / Python 3 |
 | Plugins | `claude-reflect`, `ponytail`, `last30days`, `vercel` | `claude` CLI |
@@ -119,19 +136,22 @@ and `$handoff`. Run `codex login` for the GPT-6.3 Astra review.
   the JS hooks cleanly until you install Node and re-run it.
 - No API keys are required up front. Each key only unlocks one optional part. None are included.
 
-## Safe by default
+## Settings and backups
 
-- Backs up every existing file it touches (`*.bak-YYYY-MM-DD`) and never overwrites your rules or
-  settings.
-- Safe to re-run: merges hooks and rules idempotently without duplicating entries.
-- Never prints an API key back to you.
-- Lists every backup at the end so you can undo everything cleanly.
+- Preview changes with `--dry-run`. The full kit merges managed rules and settings into
+  the Claude configuration. It sets the default permission mode to `auto` when unset.
+  The separate `--auto-yes` permission hook is opt-in.
+- Review [the global rules](CLAUDE.md) before installing the full kit. They include
+  automatic merge and relaunch instructions. Even `--minimal` installs global rules.
+- The installer prints backup paths for replaced files. Save that list for rollback.
+  Standalone review backups live in `~/.review-backups/`. Full installs also use
+  `~/.claude/backups/` and dated backups beside configuration files.
 
 ## Files
 
 | File | What |
 |---|---|
-| [install.py](install.py) | Zero-prompt cross-platform installer (macOS, Linux, Windows) |
+| [install.py](install.py) | Guided setup, review-only setup, diagnostics and presets for macOS, Linux and Windows |
 | [START-HERE.md](START-HERE.md) | Instructions for the installing agent |
 | [INVENTORY.md](INVENTORY.md) | Every command, skill, plugin and MCP server, with what each needs |
 | [CLAUDE.md](CLAUDE.md) | The global working rules |
