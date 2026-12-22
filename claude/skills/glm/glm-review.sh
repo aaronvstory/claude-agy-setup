@@ -44,7 +44,8 @@ CHEAP_POOL="primeintellect,inferact-vllm,z-ai"
 RETRY_POOL="${GLM_OR_RETRY_POOL:-z-ai,inferact-vllm,$FAST_POOL}"
 
 BACKEND="${GLM_BACKEND:-openrouter}"
-MODEL="" ; EFFORT="${GLM_REVIEW_EFFORT:-low}"
+MODEL="" ; EFFORT="${GLM_REVIEW_EFFORT:-}" ; EFFORT_SET=0
+[[ -n "$EFFORT" ]] && EFFORT_SET=1
 OR_PROVIDERS="${GLM_OR_PROVIDERS:-$FAST_POOL}" ; OR_SORT="${GLM_OR_SORT:-throughput}"
 OR_FALLBACK="${GLM_OR_FALLBACK:-1}"   # fall back within the pinned pool, never outside it
 STALL="${GLM_STALL:-180}" ; BUDGET="${GLM_BUDGET:-0}"
@@ -52,7 +53,7 @@ STALL="${GLM_STALL:-180}" ; BUDGET="${GLM_BUDGET:-0}"
 # not do both: a host that accepts and never streams looked exactly like deep reasoning, so the
 # wrapper waited out the whole stall and returned nothing. See the header of glm_call.py.
 TTFB="${GLM_TTFB:-60}" ; ATTEMPTS="${GLM_OR_ATTEMPTS:-3}"
-MAXTOK="${GLM_MAX_TOKENS:-32000}"   # completion budget, reasoning included
+MAXTOK="${GLM_MAX_TOKENS:-}"   # completion budget, reasoning included; per-model default set below
 REPO="$PWD" ; OUT="" ; DIFF="" ; PROMPT="" ; PROMPT_FILE=""
 PROVIDER_SET=0   # did the caller name hosts explicitly via CLI flags?
 SORT_SET=0       # did the caller set --sort explicitly via CLI flags?
@@ -62,7 +63,7 @@ while [[ $# -gt 0 ]]; do
     -C|--repo)        REPO="$2";        shift 2 ;;
     -o|--out)         OUT="$2";         shift 2 ;;
     -m|--model)       MODEL="$2";       shift 2 ;;
-    --effort)         EFFORT="$2";      shift 2 ;;
+    --effort)         EFFORT="$2";      EFFORT_SET=1; shift 2 ;;
     -b|--backend)     BACKEND="$2";     shift 2 ;;
     --provider)       OR_PROVIDERS="$2"; BACKEND="openrouter"; PROVIDER_SET=1; shift 2 ;;
     --sort)           OR_SORT="$2";     BACKEND="openrouter"; SORT_SET=1; shift 2 ;;
@@ -147,6 +148,24 @@ if [[ "$BACKEND" == openrouter && -n "$MODEL" && "$MODEL_BASE" != z-ai/* ]]; the
   # a glm host (baseten, makora...) that does not serve it, and the retry cannot succeed.
   # For a non-glm model, retry only inside the hosts named for that model.
   [[ -z "${GLM_OR_RETRY_POOL:-}" ]] && RETRY_POOL="$OR_PROVIDERS"
+fi
+
+# Completion budget (reasoning included) + default reasoning effort per model.
+# Keep caps high enough that reasoning never exhausts the budget or forces an effort downgrade:
+# - DeepSeek V4.1 Flash 1214 supports 393,216 completion tokens across all four pool hosts
+#   (deepseek, deepinfra, fireworks, modal) -> default 384000 + effort high.
+# - Zhipu GLM-5.4 supports 131,072+ across every endpoint (incl. z-ai/fp8 retry host) -> default 131072.
+if [[ -z "$MAXTOK" ]]; then
+  case "$MODEL_BASE" in
+    deepseek/deepseek-v4.1-flash-1214|deepseek-v4.1-flash-1214) MAXTOK="384000" ;;
+    *) MAXTOK="131072" ;;
+  esac
+fi
+if [[ "$EFFORT_SET" == 0 && -z "$EFFORT" ]]; then
+  case "$MODEL_BASE" in
+    deepseek/deepseek-v4.1-flash-1214|deepseek-v4.1-flash-1214) EFFORT="high" ;;
+    *) EFFORT="low" ;;
+  esac
 fi
 
 # The dedicated key FILE wins. The env var is only a fallback.

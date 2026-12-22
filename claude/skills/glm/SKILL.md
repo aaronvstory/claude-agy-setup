@@ -157,7 +157,7 @@ them alongside another model requests a combination that cannot exist.
 bash ~/.claude/skills/glm/glm-review.sh -C <root> -m tencent/hy4-preview --diff main...HEAD \
   -o "$SCRATCH/hy4_review.txt" "<instruction>"
 bash ~/.claude/skills/glm/glm-review.sh -C <root> -m deepseek/deepseek-v4.1-flash-1214 \
-  --provider deepseek,deepinfra,fireworks,modal --effort high --max-tokens 96000 --diff main...HEAD \
+  --provider deepseek,deepinfra,fireworks,modal --effort high --max-tokens 384000 --diff main...HEAD \
   -o "$SCRATCH/deepseek_review.txt" "<instruction>"
 ```
 

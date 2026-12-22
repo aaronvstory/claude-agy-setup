@@ -55,10 +55,10 @@ SYS = ("You are an adversarial senior code reviewer. Output ONLY a ranked list o
        "and the fix. You have the full source in front of you, so be decisive - never say you will "
        "verify something later. If a category is clean, say so in under ten words.")
 
-# The completion budget covers REASONING too. 32000 suits glm. Measured 2026-09-10: DeepSeek V4.1
-# Flash at effort high spent all 32000 on reasoning over a 62 KB diff and wrote nothing - so a
-# reasoning-heavy leg must raise it (GLM_MAX_TOKENS / --max-tokens). DeepSeek allows 384000.
-MAX_TOKENS = int(os.environ.get("GLM_MAX_TOKENS", "32000"))
+# The completion budget covers REASONING too. Default 131072 suits every z-ai/glm-5.4 host
+# (incl. z-ai/fp8 retry host); glm-review.sh raises DeepSeek V4.1 Flash 1214 to 384000 so deep
+# reasoning never hits the cap or forces an effort downgrade.
+MAX_TOKENS = int(os.environ.get("GLM_MAX_TOKENS", "131072"))
 run_t0 = time.time()
 
 

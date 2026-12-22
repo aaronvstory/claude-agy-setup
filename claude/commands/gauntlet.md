@@ -129,7 +129,7 @@ $0.15 / 1M cache read (vs Zhipu/OpenRouter list $1.40 / $4.40 / $0.26). Backgrou
 ```bash
 bash ~/.claude/skills/glm/glm-review.sh -C "$(git rev-parse --show-toplevel)" \
   -m deepseek/deepseek-v4.1-flash-1214 --provider deepseek,deepinfra,fireworks,modal \
-  --effort high --max-tokens 96000 --diff main...HEAD -o "$SCRATCH/deepseek_review.txt" \
+  --effort high --max-tokens 384000 --diff main...HEAD -o "$SCRATCH/deepseek_review.txt" \
   "Review this diff for correctness, regressions, security and missing tests.
    Return ONLY actionable findings ranked CRITICAL/HIGH/MEDIUM/LOW, each with
    file:line, a concrete failure scenario, and the fix."
@@ -157,10 +157,10 @@ Effort is `high`. Measured 2026-09-10 on one 18 KB plan, both served by Novita:
 injection marker under SELinux. glm found the same bug. `low` missed it.
 One sample only. The extra cost is 12 seconds and $0.003.
 
-**Pass `--max-tokens 96000`.** The budget covers reasoning too.
-On a 62 KB diff at `high`, DeepSeek spent all of the default 32000 tokens on
-reasoning and wrote nothing. With 96000 it used 23,754 and returned 13 findings.
-DeepSeek allows up to 384,000.
+**Keep the reasoning cap high (`--max-tokens 384000`, now the wrapper default for DeepSeek; `131072` for GLM).**
+The completion budget covers reasoning tokens too. Never pass a low cap like `32000`, `64000`, or `96000`
+and never downgrade `--effort` to work around a token cap. Every host in `deepseek,deepinfra,fireworks,modal`
+supports up to 393,216 completion tokens (`384000` safe everywhere).
 
 **(d) /gemini review: the fourth family.** Gemini 4 Neon through the SAME wrapper, run as headless
 `agy -p` on the user's Google sign-in (Ultra plan). Never the API key: user, 2026-11-30, "it all needs

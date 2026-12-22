@@ -71,6 +71,10 @@ check "explicit --provider beats env on other models" 6 "GLM_OR_PROVIDERS=openai
 check "deepseek mixed-case :nitro suffix keeps fast pool" 6 "GLM_OR_PROVIDERS=deepseek,deepinfra,fireworks,modal" --   env GLM_BASE_URL="$DEAD" bash -x "$G" -C "$TMP" -m DeepSeek/DeepSeek-V4.1-Flash-1214:nitro --file tiny.py -o /dev/null x
 check "deepseek :free suffix clears paid host pool" 6 $'GLM_OR_PROVIDERS=\n+ GLM_OR_SORT=' --   env GLM_BASE_URL="$DEAD" bash -x "$G" -C "$TMP" -m deepseek/deepseek-v4.1-flash-1214:free --file tiny.py -o /dev/null x
 check "apikeyfun mixed-case deepseek-v4.1-flash-1214 normalizes" 6 "apikeyfun (deepseek-v4.1-flash-1214)" --   env GLM_BASE_URL="$DEAD" GLM_API_KEY=sk-test-key bash "$G" -C "$TMP" -b apikeyfun -m DeepSeek-V4.1-Flash-1214 --file tiny.py -o /dev/null x
+check "glm default max_tokens is 131072" 6 "GLM_MAX_TOKENS=131072" --   env -u GLM_MAX_TOKENS GLM_BASE_URL="$DEAD" bash -x "$G" -C "$TMP" --file tiny.py -o /dev/null x
+check "deepseek default max_tokens is 384000" 6 "GLM_MAX_TOKENS=384000" --   env -u GLM_MAX_TOKENS -u GLM_REVIEW_EFFORT GLM_BASE_URL="$DEAD" bash -x "$G" -C "$TMP" -m deepseek/deepseek-v4.1-flash-1214 --file tiny.py -o /dev/null x
+check "deepseek default effort is high" 6 "GLM_EFFORT=high" --   env -u GLM_MAX_TOKENS -u GLM_REVIEW_EFFORT GLM_BASE_URL="$DEAD" bash -x "$G" -C "$TMP" -m deepseek/deepseek-v4.1-flash-1214 --file tiny.py -o /dev/null x
+check "explicit --max-tokens overrides default" 6 "GLM_MAX_TOKENS=200000" --   env -u GLM_MAX_TOKENS GLM_BASE_URL="$DEAD" bash -x "$G" -C "$TMP" -m deepseek/deepseek-v4.1-flash-1214 --max-tokens 200000 --file tiny.py -o /dev/null x
 
 # The dedicated key FILE must beat the generic OPENROUTER_API_KEY env var. A machine-level copy
 # of that env var once held a different key with a spend limit, and it silently won for six days.

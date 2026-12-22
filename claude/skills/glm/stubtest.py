@@ -46,7 +46,7 @@ CASES = {
     "reasoning only, no content":  (sse(chunk(None, "thinking", finish="stop")) + DONE, 7, "", "no content", "", {}, 0),
     # Measured 2026-09-10: DeepSeek spent the whole budget reasoning and wrote nothing. Name the
     # budget, because "no content" read like a model fault and the fix is one flag.
-    "reasoning filled the budget":  (sse(chunk(None, "thinking", finish="length")) + DONE, 7, "", "whole 32000-token budget", "", {}, 0),
+    "reasoning filled the budget":  (sse(chunk(None, "thinking", finish="length")) + DONE, 7, "", "whole 131072-token budget", "", {}, 0),
     # Served in two TCP writes with a pause in the middle - see the handler below.
     "event split across reads":    (sse(chunk("REASSEMBLED", finish="stop")) + DONE, 0, "REASSEMBLED", "", "split", {}, 0),
 
