@@ -40,6 +40,8 @@ with tempfile.TemporaryDirectory() as H:
     assert "- `bommy`: Has a BOM." in idx, idx         # BOM-prefixed SKILL.md
     assert "- `plain`: Use for charts, e.g. a dashboard.\n" in idx, idx  # continuation, no cut at e.g.
     assert "claude-reflect-cmd-reflect" in idx, idx    # plugin skill indexed
+    assert "~/.gemini/skills/<name>/SKILL.md" in idx, idx
+    assert H.replace("\\", "/") not in idx, idx  # never leak expanded home path
     assert os.path.isfile(f"{prof}/config/rules/00-claude-rule-shared.md")  # modular rule synced
     scoped = open(f"{prof}/config/rules/00-claude-rule-scoped.md", encoding="utf-8").read()
     assert scoped.startswith("---\ntrigger: always_on\n---\n## Scoped"), scoped  # BOM+CRLF+paths normalized

@@ -55,6 +55,14 @@ Then merge: when the reviews come back good, squash-merge and relaunch the new b
 
 ---
 
+
+## Shared review brief (anti-bloat + anti-test-bloat)
+
+Include these instructions in every reviewer prompt alongside the feature intent and diff:
+- Report ONLY actionable findings ranked CRITICAL/HIGH/MEDIUM/LOW with `file:line`, a concrete failure scenario, and the smallest fix.
+- Flag unneeded code, redundant guards, over-abstractions, or low-value/redundant tests (say whether to delete, trim, or fold).
+- Do NOT ask for tests on rare edge cases, UI polish, or nits. Only ask for a test when you name a realistic regression and why existing checks miss it.
+
 ## Execution
 
 ### Step 0 — Resolve the branch + diff (a PR is NOT required)
@@ -248,8 +256,18 @@ does NOT gate the gauntlet — the model reviews above are what count.
 ### Step 2 — Reconcile + fix
 - Collect findings from all five reviews (+ any bot bonus). De-dupe.
 - **Fix now:** anything TWO OR MORE sources agree on; any single-source
-  CRITICAL/HIGH that you can reproduce/confirm by reading the code. Add a
-  regression test per fix.
+  CRITICAL/HIGH that you can reproduce/confirm by reading the code. Prefer
+  deleting or narrowing code over adding helpers, caches, or options. Apply
+  confirmed bloat/dead-test deletions too.
+- **Permanent test bar:** add a permanent regression test only when it covers a
+  named realistic regression that existing checks miss (mutation-test guards you
+  rely on). Never add tautological tests or brittle mocks to silence a nit.
+- **Scope-creep brake:** if review fixes start meaningfully growing the diff or
+  turning into a refactor, stop immediately and check with the user.
+- **Targeted blocker re-check (optional):** one full round stays the default.
+  Only when Round 1 fixes a confirmed CRITICAL/HIGH bug (never for nits or docs),
+  run one fast re-check of just the fix diff with 1 fast reviewer (e.g. Codex
+  GPT-6.3 Astra) to verify the fix is clean.
 - **Skip:** style nits, pre-existing issues unrelated to the diff, LOCAL-app
   false positives (auth/CSRF/file-access on a single-user desktop app),
   stale bot re-posts anchored to a pre-fix commit.

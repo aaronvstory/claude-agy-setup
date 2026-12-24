@@ -45,7 +45,7 @@ class InstallTest(unittest.TestCase):
             with patch("shutil.which", return_value=None):
                 installer.install(home=home, plat="windows", no_plugins=True, has_agy=False)
             for root in (".codex", ".gemini"):
-                for name in ("cleanup", "gauntlet", "handoff"):
+                for name in ("cleanup", "gauntlet", "handoff", "recap"):
                     self.assertTrue((home / root / "skills" / name / "SKILL.md").is_file())
 
     def test_shell_scripts_use_lf(self):
@@ -165,7 +165,7 @@ class InstallTest(unittest.TestCase):
             installer.install(**opts, minimal=True, dry_run=True)
             self.assertFalse((root / "gauntlet").exists())
             installer.install(**opts, minimal=True)
-            for name in ("gauntlet", "handoff", "afk", "analyze-codebase"):
+            for name in ("gauntlet", "handoff", "afk", "recap", "analyze-codebase"):
                 body = (root / name / "SKILL.md").read_text(encoding="utf-8")
                 self.assertIn(f"name: {name}\n", body)
                 self.assertIn(f"~/.claude/commands/{name}.md", body)
@@ -174,6 +174,7 @@ class InstallTest(unittest.TestCase):
             installer.install(**opts, include_all=True)
             self.assertTrue((root / "investigate" / "SKILL.md").exists())
             self.assertTrue((root / "glm" / "SKILL.md").exists())
+            self.assertTrue((root / "zoom-out" / "SKILL.md").exists())
             self.assertEqual(existing.read_text(), "custom")
             self.assertFalse((root / "catchup").exists())
 

@@ -7,7 +7,7 @@ Friend's most-used: `/catchup` (83x), `/handoff`, `/afk`, `/gauntlet`, `/mactune
 
 | Command | Group | What it does | Needs |
 |---|---|---|---|
-| `/afk` | core | AFK autopilot: push branch, open PR, run code-reviewer subagent + /gemini + /glm + Codex Astra, address findings in a self-scheduled loop. No questions until I'm back. | gh CLI, Gemini, GLM and signed-in Codex with Astra access |
+| `/afk` | core | AFK autopilot: autonomous branch loop with local tests/builds, multi-model /gauntlet reviews, anti-bloat guardrails, and cross-harness scheduling (no CI polling or auto-merge). | Configured /gauntlet reviewers |
 | `/analyze-codebase-macos` | core | Generate comprehensive analysis and documentation of entire codebase (macOS optimized) | - |
 | `/analyze-codebase` | core | Generate comprehensive analysis and documentation of entire codebase | - |
 | `/analyze` | core | Analyze code quality, security, performance, and architecture | - |
@@ -25,9 +25,10 @@ Friend's most-used: `/catchup` (83x), `/handoff`, `/afk`, `/gauntlet`, `/mactune
 | `/deepseek` | optional | Review a selected diff with DeepSeek through the configured GLM wrapper. | GLM wrapper and provider key |
 | `/deep` | core | /deep - Deep Dive Mode for Current Session | - |
 | `/disable-all-mcps` | optional | Disable all MCPs except desktop-commander for this project | - |
-| `/gauntlet` | core | Review the full branch with Claude, GLM, DeepSeek, Gemini and Codex GPT-6.3 Astra in parallel. | glm skill + keys, agy, code-reviewer agent, Codex sign-in |
+| `/gauntlet` | core | Review the full branch with available Claude, GLM-5.4, DeepSeek V4.1 Flash 1214, Gemini and Codex GPT-6.3 Astra in parallel, with anti-test-bloat and scope-creep guardrails. | glm skill + keys, agy, Codex sign-in (optional Claude agent) |
 | `/handoff` | core | Create session handoff before context limit - preserves full work state for fresh session | - |
 | `/investigate` | optional | Full autonomous investigation of a project using ALL tools (A0, Gemini, Codex, Chrome) | several MCPs/CLIs, adapt |
+| `/recap` | core | Triage a stale T3 Code thread or branch against main: 15-second ELI5 + next step, or clean up and settle if obsolete (distinct from /catchup). | git |
 | `/organize` | optional | Intelligently organize projects: archive clutter, consolidate redundant files, verify usage. Single comprehensive plan, minimal back-and-forth. | PowerShell helper (Windows) |
 | `/superpowers-brainstorm` | core | Interactive design refinement using Socratic method | - |
 | `/superpowers-execute-plan` | core | Execute plan in batches with review checkpoints | - |
@@ -72,6 +73,7 @@ Each skill also becomes a `/name` command in agy. Rows marked "not in public rep
 | `wintuneup` | Full read-only Windows PC scan (performance, memory, startup, tasks, security, network, disk) with an HTML report; applies only picked fixes. | Windows only | copied as-is |
 | `writing-clearly-and-concisely` | Use when writing prose humans will read—documentation, commit messages, error messages, explanations, reports, or UI text. Applies Strunk's timeless rules fo... | - | softaworks/agent-toolkit |
 | `youtube-transcript` | Fetch the full transcript of any YouTube video via `yt-dlp` (with `[mm:ss]` timestamps) with automatic Exa `/contents` fallback, saved as clean Markdown. | `yt-dlp` and/or `EXA_API_KEY` | copied as-is |
+| `zoom-out` | Proactive codebase audit after 2-3 PRs, ~2 weeks, or a >10-file PR: surfaces half-done migrations, oversized files, dead code, and doc drift. | - | bundled |
 
 ## Agent, hooks, scripts, statusline
 

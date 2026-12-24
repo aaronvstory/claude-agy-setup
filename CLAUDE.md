@@ -67,14 +67,14 @@ When the user sends a new request while a task is in flight:
    in order.
 3. Interrupt only for a real blocker or an explicit "stop and do X now".
 
-## Zoom-out audit every 2-3 PRs
+## Keep global rules lean and on-demand
 
-On any non-trivial project, after about 2-3 PRs, two weeks, or one PR touching more than 10 files,
-offer a zoom-out audit before the next feature. Surface, in one message, with severity and
-file:line: half-done migrations, files over 1500 lines, dead or uncertain code (ask, don't assume),
-doc-to-code drift, cross-platform gaps, and the review-bug trend. End with: "(a) one audit PR,
-(b) batch into the next feature PR, (c) save to a backlog file, or (d) ignore for now?" Don't
-surface lint nits. Don't re-flag items the user said to ignore twice.
+- Keep `~/.claude/CLAUDE.md` short (~4-8 KB of always-on guardrails + pointers). Move long machine
+  handbooks and occasional workflows into on-demand skills so harnesses like Antigravity never
+  overflow their always-on rules budget and drop chunks silently.
+- Proactive audits (every 2-3 PRs, ~2 weeks, or >10-file PR): load the `zoom-out` skill.
+- Stale thread triage vs machine sync: use `/recap` to check relevance and settle obsolete T3 Code
+  threads; use `/catchup` to sync code between two machines and relaunch the app.
 
 ## One running dossier per project
 
@@ -109,11 +109,23 @@ Before any new work (a feature, tool, page, workflow, fix, script, hook or integ
 Use the official install or the documented method when one exists. Write custom code only when nothing
 fits, and say what you checked. When the choice is not obvious, show the user the options first.
 
-## Minimal code (`ponytail` plugin)
+## Minimal code and no test bloat (`ponytail`)
 
-Stop at the first rung that holds: does it need to exist? Already in the codebase? Stdlib? Native
-platform feature? An installed dependency? One line? Only then write the minimum code that works.
-Bug fixes go at the root cause, in the shared function all callers use.
+- Stop at the first rung that holds: does it need to exist? Already in the codebase? Stdlib? Native
+  platform feature? An installed dependency? One line? Only then write the minimum code that works.
+- Bug fixes go at the root cause, in the shared function all callers use.
+- **No test bloat or review scope creep:** never add redundant tests, defensive wrappers, or
+  speculative helpers just to silence review nits. Only keep a permanent test when it catches a
+  named realistic regression that existing checks miss. If review fixes start meaningfully growing
+  the diff, stop and check with the user.
+
+## Privacy and short paths
+
+- Never print local OS usernames (macOS or Windows), real names, machine hostnames, private IPs,
+  expanded home paths (`/Users/<user>/...`, `C:\Users\<user>\...`), or secrets in chat replies,
+  markdown links, command snippets, commits, PRs, code comments, or public pages.
+- Prefer repo-relative paths (`README.md:10-20`) or `~/...` (`~/.claude/CLAUDE.md`) in all visible
+  text and links; pass expanded paths only inside tool arguments when strictly required.
 
 ## Skills: when to use them
 

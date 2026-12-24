@@ -6,7 +6,7 @@ choose the full kit. Both work with your own accounts.
 | Choose | What changes |
 |---|---|
 | **Gauntlet only** | Installs a read-only review command, skill entries and two local helpers. Leaves global rules, permission settings and plugins alone. |
-| **Full kit** | Adds 25 commands, bundled skills, global working rules, hooks, plugins and a status line. Its Gauntlet workflow can fix code, push and merge. |
+| **Full kit** | Adds 26 commands, bundled skills, global working rules, hooks, plugins and a status line. Its Gauntlet workflow can fix code, push and merge. |
 | **Check this computer** | `python3 install.py --doctor` reports detected tools and provider sign-in status without installing the kit. |
 
 [Browse the setup and command catalog](https://mindful-fennel-tq8q.here.now/)
@@ -108,7 +108,7 @@ python3 install.py --auto-yes     # opt in to permission-autoyes.js
 | Group | What you get | Needs |
 |---|---|---|
 | Rules | Global working rules (`CLAUDE.md`), merged below any rules you already have | - |
-| Slash commands | `/catchup`, `/handoff`, `/gauntlet`, `/afk`, `/analyze-codebase`, `/deep`, `/superpowers-*` | 11 core and 14 optional commands. Some need `gh` |
+| Slash commands | `/catchup`, `/recap`, `/handoff`, `/gauntlet`, `/afk`, `/analyze-codebase`, `/deep`, `/superpowers-*` | 12 core and 14 optional commands. Some need `gh` |
 | Skills | Design (`impeccable`, `better-*`), writing (`unslop`), PR review, browser automation, `mactuneup` (Mac), `wintuneup` (Windows) | Some need a CLI |
 | Review gauntlet | Claude, GLM, DeepSeek, Gemini and Codex GPT-6.3 Astra review your branch in parallel before a merge | Configured provider accounts, model access and a key for GLM and DeepSeek |
 | Status line | Model, folder, git, context bar, cost. In agy it also shows the plan quota. | Node |
