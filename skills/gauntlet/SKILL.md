@@ -20,7 +20,11 @@ delegation and provider rules. Do not start nested gauntlets.
 
 Launch independent reviews in parallel with the same patch and feature intent. Ask each
 reviewer to report only high-confidence regressions with severity, file and line, a
-concrete failure scenario and the smallest fix. Never show one reviewer another's answer.
+concrete failure scenario and the smallest fix. Also instruct reviewers to flag unneeded
+code, redundant guards, over-abstractions or low-value/redundant tests (say whether to
+delete, trim or fold), and NOT to ask for tests on rare edge cases, UI polish or nits
+unless they name a realistic regression that existing checks miss. Never show one reviewer
+another's answer.
 In T3 Code prefer supported read-only reviewer delegation for the exact provider and model.
 Otherwise use the following CLI equivalents where permitted. In Bash (Git Bash on Windows),
 set PATCH to the absolute path of the patch, OUT to the temporary directory and BRIEF to

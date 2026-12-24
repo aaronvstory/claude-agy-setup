@@ -1,0 +1,28 @@
+---
+name: zoom-out
+description: Proactive zoom-out codebase audit after 2-3 PRs, ~2 weeks, or a PR touching >10 files. Surfaces half-done migrations, oversized files, dead code, doc drift, and cross-platform health in one categorized list before taking action.
+---
+
+# Zoom-Out Cadence (Proactive Audits)
+
+Every 2-3 PRs on a non-trivial project (or ~2 weeks, or one PR touching >10 files), proactively offer a zoom-out audit before diving into the next feature. Solo + AI-assisted work accumulates half-done migrations, oversized files, and doc drift faster than incremental reviews catch.
+
+## What to surface
+
+1. **Half-done migrations:** new patterns or helpers adopted in some files but not others (hit/miss ratio + remaining sites + time estimate).
+2. **Oversized files:** flag >1,500 LOC; propose a split plan for >3,000 LOC.
+3. **Dead or uncertain code:** unused imports, versioned leftovers, commented-out blocks. Never assume dead until verified; ask if experimental before pruning.
+4. **Doc-to-code drift:** `CLAUDE.md` / `AGENTS.md` / README sections describing removed features or missing active ones.
+5. **Cross-platform health:** macOS/Windows path, shell, and EOL gaps if the project ships to both.
+6. **Review-bug trend:** if reviews catch >1 real bug per round across the last 3 PRs, slow down and audit.
+
+## How to present
+
+Send ONE categorized list without editing yet. Each item: severity (`CRITICAL`/`HIGH`/`MEDIUM`/`LOW`), `file:line`, and 1-line impact. End with:
+"Want me to (a) tackle these in one audit PR, (b) batch into the next feature PR, (c) save to a backlog file, or (d) ignore for now?"
+
+## Do NOT
+
+- Surface lint nits (those belong in routine review).
+- Propose nuking `CLAUDE.md` or docs; trim and factor into skills instead.
+- Re-flag items the user chose to ignore twice.

@@ -40,6 +40,7 @@ CORE_COMMANDS = [
     "deep.md",
     "gauntlet.md",
     "handoff.md",
+    "recap.md",
     "superpowers-brainstorm.md",
     "superpowers-execute-plan.md",
     "superpowers-write-plan.md",
