@@ -87,6 +87,7 @@ while [[ $# -gt 0 ]]; do
 done
 
 
+KEY_FILE_FALLBACK="" ; KEY_ENV_FALLBACK=""
 case "$BACKEND" in
   apikeyfun)
     BASE="${GLM_BASE_URL:-https://api.apikey.fun/v1}"
@@ -97,8 +98,20 @@ case "$BACKEND" in
       deepseek-flash|deepseek-v4.1-flash|deepseek-v4.1-flash-1017|deepseek-v4.1-flash-1214|deepseek/deepseek-v4.1-flash|deepseek/deepseek-v4.1-flash-1017|deepseek/deepseek-v4.1-flash-1214)
         MODEL="deepseek-v4.1-flash-1214" ;;
     esac
-    KEY_FILE="${GLM_KEY_FILE:-$HOME/.config/glm/apikey}"
-    KEY_ENV="GLM_API_KEY" ;;
+    if [[ "$(printf '%s' "$MODEL" | tr '[:upper:]' '[:lower:]')" == deepseek* ]]; then
+      if [[ -n "${GLM_KEY_FILE:-}" ]]; then
+        KEY_FILE="$GLM_KEY_FILE"
+        KEY_ENV=""
+      else
+        KEY_FILE="$HOME/.config/glm/apikey-deepseek"
+        KEY_ENV="GLM_DEEPSEEK_API_KEY"
+        KEY_FILE_FALLBACK="$HOME/.config/glm/apikey"
+        KEY_ENV_FALLBACK="GLM_API_KEY"
+      fi
+    else
+      KEY_FILE="${GLM_KEY_FILE:-$HOME/.config/glm/apikey}"
+      KEY_ENV="GLM_API_KEY"
+    fi ;;
   openrouter|or)
     BACKEND=openrouter
     BASE="${GLM_BASE_URL:-https://openrouter.ai/api/v1}"
@@ -177,8 +190,14 @@ KEY="" ; KEY_SRC=""
 if [[ -r "$KEY_FILE" ]]; then
   KEY="$(head -n1 "$KEY_FILE" | tr -d "[:space:]")" ; KEY_SRC="file"
 fi
-if [[ -z "$KEY" && -n "${!KEY_ENV:-}" ]]; then
+if [[ -z "$KEY" && -n "${KEY_ENV:-}" && -n "${!KEY_ENV:-}" ]]; then
   KEY="${!KEY_ENV}" ; KEY_SRC="env \$$KEY_ENV"
+fi
+if [[ -z "$KEY" && -n "${KEY_FILE_FALLBACK:-}" && -r "$KEY_FILE_FALLBACK" ]]; then
+  KEY="$(head -n1 "$KEY_FILE_FALLBACK" | tr -d "[:space:]")" ; KEY_SRC="file (fallback)"
+fi
+if [[ -z "$KEY" && -n "${KEY_ENV_FALLBACK:-}" && -n "${!KEY_ENV_FALLBACK:-}" ]]; then
+  KEY="${!KEY_ENV_FALLBACK}" ; KEY_SRC="env \$$KEY_ENV_FALLBACK"
 fi
 
 [[ -d "$REPO" ]] || { echo "glm-review: not a directory: $REPO" >&2; exit 2; }

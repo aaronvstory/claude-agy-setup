@@ -83,6 +83,30 @@ printf 'sk-or-v1-FILEKEYfff' > "$TMP/or.key"
 check "key file beats a stray env var" 6 "key file ...fff" --   env GLM_BASE_URL="$DEAD" GLM_KEY_FILE="$TMP/or.key" OPENROUTER_API_KEY=sk-or-v1-ENVKEYeee       bash "$G" -C "$TMP" --file tiny.py -o /dev/null x
 check "env var still works with no key file" 6 "key env" --   env GLM_BASE_URL="$DEAD" GLM_KEY_FILE=/nonexistent OPENROUTER_API_KEY=sk-or-v1-ENVKEYeee       bash "$G" -C "$TMP" --file tiny.py -o /dev/null x
 
+# DeepSeek on apikeyfun prefers ~/.config/glm/apikey-deepseek (then GLM_DEEPSEEK_API_KEY),
+# falling back to shared apikey / GLM_API_KEY; an explicit GLM_KEY_FILE disables env/file fallbacks.
+mkdir -p "$TMP/fakehome/.config/glm" "$TMP/fallbackhome/.config/glm" "$TMP/fakehome/.claude/skills/glm" "$TMP/fallbackhome/.claude/skills/glm"
+cp "$D/glm_call.py" "$TMP/fakehome/.claude/skills/glm/glm_call.py"
+cp "$D/glm_call.py" "$TMP/fallbackhome/.claude/skills/glm/glm_call.py"
+printf 'sk-glm-key-111' > "$TMP/fakehome/.config/glm/apikey"
+printf 'sk-ds-key-222'  > "$TMP/fakehome/.config/glm/apikey-deepseek"
+printf 'sk-shared-333'  > "$TMP/fallbackhome/.config/glm/apikey"
+check "apikeyfun deepseek uses apikey-deepseek over apikey" 6 "key file ...222" -- \
+  env -u GLM_KEY_FILE -u GLM_DEEPSEEK_API_KEY -u GLM_API_KEY HOME="$TMP/fakehome" GLM_BASE_URL="$DEAD" \
+  bash "$G" -C "$TMP" -b apikeyfun -m deepseek-v4.1-flash-1214 --file tiny.py -o /dev/null x
+check "apikeyfun glm still uses apikey (not apikey-deepseek)" 6 "key file ...111" -- \
+  env -u GLM_KEY_FILE -u GLM_DEEPSEEK_API_KEY -u GLM_API_KEY HOME="$TMP/fakehome" GLM_BASE_URL="$DEAD" \
+  bash "$G" -C "$TMP" -b apikeyfun -m glm-5.4 --file tiny.py -o /dev/null x
+check "apikeyfun deepseek GLM_DEEPSEEK_API_KEY beats fallback apikey" 6 'key env $GLM_DEEPSEEK_API_KEY ...444' -- \
+  env -u GLM_KEY_FILE -u GLM_API_KEY HOME="$TMP/fallbackhome" GLM_DEEPSEEK_API_KEY=sk-env-ds-444 GLM_BASE_URL="$DEAD" \
+  bash "$G" -C "$TMP" -b apikeyfun -m deepseek-v4.1-flash-1214 --file tiny.py -o /dev/null x
+check "apikeyfun deepseek falls back to shared apikey when dedicated missing" 6 "key file (fallback) ...333" -- \
+  env -u GLM_KEY_FILE -u GLM_DEEPSEEK_API_KEY -u GLM_API_KEY HOME="$TMP/fallbackhome" GLM_BASE_URL="$DEAD" \
+  bash "$G" -C "$TMP" -b apikeyfun -m deepseek-v4.1-flash-1214 --file tiny.py -o /dev/null x
+check "apikeyfun deepseek explicit GLM_KEY_FILE does not fall back to env" 3 "no API key" -- \
+  env HOME="$TMP/fakehome" GLM_KEY_FILE=/nonexistent GLM_DEEPSEEK_API_KEY=sk-env-ds-444 GLM_API_KEY=sk-env-glm-555 GLM_BASE_URL="$DEAD" \
+  bash "$G" -C "$TMP" -b apikeyfun -m deepseek-v4.1-flash-1214 --file tiny.py -o /dev/null x
+
 # --- a failed run must not cost the user the report already sitting at -o ---
 # tee truncates its target the moment the pipeline opens, so the output is staged and moved into
 # place only on a real answer. Without that, one refused connection wipes yesterday's review.
