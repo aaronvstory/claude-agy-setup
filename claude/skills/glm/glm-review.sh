@@ -87,6 +87,7 @@ while [[ $# -gt 0 ]]; do
 done
 
 
+KEY_FILE_FALLBACK="" ; KEY_ENV_FALLBACK=""
 case "$BACKEND" in
   apikeyfun)
     BASE="${GLM_BASE_URL:-https://api.apikey.fun/v1}"
@@ -97,12 +98,13 @@ case "$BACKEND" in
       deepseek-flash|deepseek-v4.1-flash|deepseek-v4.1-flash-1017|deepseek-v4.1-flash-1214|deepseek/deepseek-v4.1-flash|deepseek/deepseek-v4.1-flash-1017|deepseek/deepseek-v4.1-flash-1214)
         MODEL="deepseek-v4.1-flash-1214" ;;
     esac
-    KEY_FILE_FALLBACK=""
-    KEY_ENV_FALLBACK=""
-    if [[ "$MODEL_BASE" == deepseek* ]]; then
-      KEY_FILE="${GLM_KEY_FILE:-$HOME/.config/glm/apikey-deepseek}"
-      KEY_ENV="DEEPSEEK_API_KEY"
-      if [[ -z "${GLM_KEY_FILE:-}" ]]; then
+    if [[ "$(printf '%s' "$MODEL" | tr '[:upper:]' '[:lower:]')" == deepseek* ]]; then
+      if [[ -n "${GLM_KEY_FILE:-}" ]]; then
+        KEY_FILE="$GLM_KEY_FILE"
+        KEY_ENV=""
+      else
+        KEY_FILE="$HOME/.config/glm/apikey-deepseek"
+        KEY_ENV="GLM_DEEPSEEK_API_KEY"
         KEY_FILE_FALLBACK="$HOME/.config/glm/apikey"
         KEY_ENV_FALLBACK="GLM_API_KEY"
       fi
@@ -123,8 +125,7 @@ case "$BACKEND" in
         MODEL="deepseek/deepseek-v4.1-flash-1214${MODEL_SUFFIX}" ;;
     esac
     KEY_FILE="${GLM_KEY_FILE:-$HOME/.config/glm/openrouter.key}"
-    KEY_ENV="OPENROUTER_API_KEY"
-    KEY_FILE_FALLBACK="" ; KEY_ENV_FALLBACK="" ;;
+    KEY_ENV="OPENROUTER_API_KEY" ;;
   gemini)
     # Gemini runs through agy on the user's Google sign-in (Ultra plan), never the API key.
     # User, 2026-11-30: "it all needs to be on the ultra plan everywhere for gauntlet and for the windows box".
@@ -134,7 +135,7 @@ case "$BACKEND" in
     # agy model ids carry the effort: gemini-4-neon-low|medium|high|xhigh (`agy models`).
     case "$EFFORT" in low|medium|high|xhigh) ;; *) EFFORT=high ;; esac
     MODEL="${MODEL:-gemini-4-neon-$EFFORT}"
-    KEY_FILE=/dev/null ; KEY_ENV=UNUSED_AGY_SIGNIN ; KEY_FILE_FALLBACK="" ; KEY_ENV_FALLBACK=""
+    KEY_FILE=/dev/null ; KEY_ENV=UNUSED_AGY_SIGNIN
     ;;
   *) echo "glm-review: unknown backend '$BACKEND' (apikeyfun | openrouter | gemini = agy sign-in)" >&2; exit 2 ;;
 esac
@@ -189,7 +190,7 @@ KEY="" ; KEY_SRC=""
 if [[ -r "$KEY_FILE" ]]; then
   KEY="$(head -n1 "$KEY_FILE" | tr -d "[:space:]")" ; KEY_SRC="file"
 fi
-if [[ -z "$KEY" && -n "${!KEY_ENV:-}" ]]; then
+if [[ -z "$KEY" && -n "${KEY_ENV:-}" && -n "${!KEY_ENV:-}" ]]; then
   KEY="${!KEY_ENV}" ; KEY_SRC="env \$$KEY_ENV"
 fi
 if [[ -z "$KEY" && -n "${KEY_FILE_FALLBACK:-}" && -r "$KEY_FILE_FALLBACK" ]]; then

@@ -22,13 +22,13 @@ Two backends, two DIFFERENT keys, neither of them in this directory —
 `skills/glm/` is a shareable bundle that ships keyless, and a key placed here
 leaks the moment the directory is zipped or synced.
 
-| backend | key file | env override |
+| backend | key file (wins) | env fallback |
 |---|---|---|
 | `openrouter` (default) | `~/.config/glm/openrouter.key` | `$OPENROUTER_API_KEY` |
 | `apikeyfun` (`-b apikeyfun`, GLM) | `~/.config/glm/apikey` | `$GLM_API_KEY` |
-| `apikeyfun` (`-b apikeyfun`, DeepSeek 1214) | `~/.config/glm/apikey-deepseek` (falls back to `apikey`) | `$DEEPSEEK_API_KEY` |
+| `apikeyfun` (`-b apikeyfun`, DeepSeek 1214) | `~/.config/glm/apikey-deepseek` (fallback: `apikey`) | `$GLM_DEEPSEEK_API_KEY` (fallback: `$GLM_API_KEY`) |
 
-Both files are one line with **no trailing newline** — a newline rides into the
+All key files are one line with **no trailing newline** — a newline rides into the
 `Authorization` header and 401s. Lock them to your account (`chmod 600`, or
 `icacls <file> /inheritance:r /grant:r "$env:USERNAME:(F)"` on Windows). With
 neither key set the wrapper exits 3 immediately rather than earning a 401 slowly.
