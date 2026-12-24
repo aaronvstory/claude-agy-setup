@@ -72,7 +72,9 @@ When the user sends a new request while a task is in flight:
 - Keep `~/.claude/CLAUDE.md` short (~4-8 KB of always-on guardrails + pointers). Move long machine
   handbooks and occasional workflows into on-demand skills so harnesses like Antigravity never
   overflow their always-on rules budget and drop chunks silently.
-- Proactive audits (every 2-3 PRs, ~2 weeks, or >10-file PR): load the `zoom-out` skill.
+- Proactive audits (every 2-3 PRs, ~2 weeks, or >10-file PR): load the `zoom-out` skill if
+  installed (otherwise list half-done migrations, >1,500-LOC files, dead code, doc drift, and
+  cross-platform gaps in one message before editing).
 - Stale thread triage vs machine sync: use `/recap` to check relevance and settle obsolete T3 Code
   threads; use `/catchup` to sync code between two machines and relaunch the app.
 
@@ -114,10 +116,8 @@ fits, and say what you checked. When the choice is not obvious, show the user th
 - Stop at the first rung that holds: does it need to exist? Already in the codebase? Stdlib? Native
   platform feature? An installed dependency? One line? Only then write the minimum code that works.
 - Bug fixes go at the root cause, in the shared function all callers use.
-- **No test bloat or review scope creep:** never add redundant tests, defensive wrappers, or
-  speculative helpers just to silence review nits. Only keep a permanent test when it catches a
-  named realistic regression that existing checks miss. If review fixes start meaningfully growing
-  the diff, stop and check with the user.
+- **No test bloat or scope creep:** keep a permanent test only for a named realistic regression
+  existing checks miss; stop and check if review fixes start meaningfully growing the diff (see `/gauntlet`).
 
 ## Privacy and short paths
 
