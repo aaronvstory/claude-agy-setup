@@ -14,7 +14,7 @@ Goal: get back into flow on an old thread in 15 seconds, or clear it out if the 
 
 1. Resolve ONE verified `BASE_REF` and use it everywhere below:
    - Check `git remote`. Prefer `origin` if present, else the sole configured remote.
-   - If a remote exists, run `git fetch "$REMOTE" --prune` (non-destructive) and resolve its default branch via `git symbolic-ref "refs/remotes/$REMOTE/HEAD"` (fallback: verify `$REMOTE/main` or `$REMOTE/master`), setting `BASE_REF="$REMOTE/<default>"`.
+   - If a remote exists, run `git fetch "$REMOTE" --prune` (non-destructive), resolve its live default branch via `git ls-remote --symref "$REMOTE" HEAD` (fallback: `git symbolic-ref "refs/remotes/$REMOTE/HEAD"`, or verify `$REMOTE/main` / `$REMOTE/master`), and verify `git rev-parse --verify "$REMOTE/<default>"` before setting `BASE_REF="$REMOTE/<default>"`.
    - If no remote exists, use the local default branch (`main` or `master`).
 2. Inspect current state against `$BASE_REF`:
    - Original goal from this thread.
