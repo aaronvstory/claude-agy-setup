@@ -25,7 +25,8 @@ leaks the moment the directory is zipped or synced.
 | backend | key file | env override |
 |---|---|---|
 | `openrouter` (default) | `~/.config/glm/openrouter.key` | `$OPENROUTER_API_KEY` |
-| `apikeyfun` (`-b apikeyfun`) | `~/.config/glm/apikey` | `$GLM_API_KEY` |
+| `apikeyfun` (`-b apikeyfun`, GLM) | `~/.config/glm/apikey` | `$GLM_API_KEY` |
+| `apikeyfun` (`-b apikeyfun`, DeepSeek 1214) | `~/.config/glm/apikey-deepseek` (falls back to `apikey`) | `$DEEPSEEK_API_KEY` |
 
 Both files are one line with **no trailing newline** — a newline rides into the
 `Authorization` header and 401s. Lock them to your account (`chmod 600`, or
