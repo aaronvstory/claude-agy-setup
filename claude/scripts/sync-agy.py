@@ -24,7 +24,9 @@ HOME = os.path.expanduser("~")
 CLAUDE = os.path.join(HOME, ".claude")
 RULES = os.path.join(HOME, ".gemini", "config", "rules")
 SKILLS = os.path.join(HOME, ".gemini", "skills")
+CONFIG_SKILLS = os.path.join(HOME, ".gemini", "config", "skills")
 MARKER = ".from-claude-command"
+CONFIG_MARKER = ".from-gemini-skills"
 LIMIT = 24000          # agy's per-file limit for rules and SKILL.md bodies
 CHUNK = 20000          # target size per rule file, leaves room for the frontmatter
 DRY = "--dry-run" in sys.argv
@@ -61,6 +63,12 @@ def clean():
                     # Remove the link entry only. Never follow it into ~/.claude.
                     os.rmdir(p) if os.name == "nt" and os.path.isdir(p) else os.unlink(p)
             elif os.path.isdir(p) and not os.path.islink(p) and os.path.isfile(os.path.join(p, MARKER)):
+                n += 1
+                DRY or shutil.rmtree(p)
+    if os.path.isdir(CONFIG_SKILLS):
+        for d in os.listdir(CONFIG_SKILLS):
+            p = os.path.join(CONFIG_SKILLS, d)
+            if os.path.isdir(p) and not os.path.islink(p) and os.path.isfile(os.path.join(p, CONFIG_MARKER)):
                 n += 1
                 DRY or shutil.rmtree(p)
     say(f"removed {n} items written by an earlier run")
@@ -190,9 +198,43 @@ def main():
                 open(os.path.join(dst, MARKER), "w").write(rel + "\n")
             made += 1
     say(f"commands: {made} converted to skills in {SKILLS}")
+    mirror_t3_skills()
     t3_profiles()
     for s in skipped:
         say(f"  note: {s}")
+
+
+def mirror_t3_skills():
+    """Mirror managed ~/.gemini/skills entries into ~/.gemini/config/skills for T3 Code.
+
+    T3 Code's Antigravity provider discovers skills from ~/.gemini/config/skills and
+    ~/.gemini/antigravity-cli/skills (plus the per-profile config/skills symlink), not from
+    ~/.gemini/skills. Copy each managed skill/command there so /<name> appears in T3 Code's
+    slash picker on mac and Windows.
+    """
+    if not os.path.isdir(SKILLS):
+        return
+    os.makedirs(CONFIG_SKILLS, exist_ok=True)
+    copied, kept = 0, []
+    for d in sorted(os.listdir(SKILLS)):
+        src = os.path.join(SKILLS, d)
+        if not os.path.isfile(os.path.join(src, "SKILL.md")):
+            continue
+        if not (owned_link(src) or os.path.isfile(os.path.join(src, MARKER))):
+            continue
+        dst = os.path.join(CONFIG_SKILLS, d)
+        if os.path.lexists(dst) and not (os.path.isdir(dst) and os.path.isfile(os.path.join(dst, CONFIG_MARKER))):
+            kept.append(d)
+            continue
+        if not DRY:
+            if os.path.lexists(dst):
+                shutil.rmtree(dst)
+            shutil.copytree(src, dst, symlinks=False,
+                            ignore=shutil.ignore_patterns(".git", "node_modules", "__pycache__"))
+            open(os.path.join(dst, CONFIG_MARKER), "w").write("mirrored from ~/.gemini/skills/" + d + "\n")
+        copied += 1
+    note = f" (kept existing: {', '.join(kept)})" if kept else ""
+    say(f"T3 skills: {copied} mirrored into {CONFIG_SKILLS}{note}")
 
 
 def t3_profiles():
