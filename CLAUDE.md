@@ -73,8 +73,8 @@ When the user sends a new request while a task is in flight:
   adding: merge or delete duplicate, contradictory, or model-obsolete rules first, and move long
   handbooks or occasional workflows into on-demand skills so harnesses never drop chunks silently.
 - Proactive audits (every 2-3 PRs, ~2 weeks, or >10-file PR): load the `zoom-out` skill if
-  installed (otherwise list half-done migrations, >1,500-LOC files, dead code, doc drift, and
-  cross-platform gaps in one message before editing).
+  installed (otherwise list half-done migrations, >1,500-LOC files, dead code, doc drift,
+  cross-platform gaps, and bloated/contradictory rules in one message before editing).
 - Stale thread triage vs machine sync: use `/recap` to check relevance and settle obsolete T3 Code
   threads; use `/catchup` to sync code between two machines and relaunch the app.
 
