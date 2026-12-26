@@ -73,7 +73,7 @@ Each skill also becomes a `/name` command in agy. Rows marked "not in public rep
 | `wintuneup` | Full read-only Windows PC scan (performance, memory, startup, tasks, security, network, disk) with an HTML report; applies only picked fixes. | Windows only | copied as-is |
 | `writing-clearly-and-concisely` | Use when writing prose humans will read—documentation, commit messages, error messages, explanations, reports, or UI text. Applies Strunk's timeless rules fo... | - | softaworks/agent-toolkit |
 | `youtube-transcript` | Fetch the full transcript of any YouTube video via `yt-dlp` (with `[mm:ss]` timestamps) with automatic Exa `/contents` fallback, saved as clean Markdown. | `yt-dlp` and/or `EXA_API_KEY` | copied as-is |
-| `zoom-out` | Proactive codebase audit after 2-3 PRs, ~2 weeks, or a >10-file PR: surfaces half-done migrations, oversized files, dead code, and doc drift. | - | bundled |
+| `zoom-out` | Proactive codebase and rules audit after 2-3 PRs, ~2 weeks, or a >10-file PR: surfaces half-done migrations, oversized files, dead code, doc drift, bloated/contradictory rules, and recurring manual friction. | - | bundled |
 
 ## Agent, hooks, scripts, statusline
 
