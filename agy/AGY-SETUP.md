@@ -95,7 +95,24 @@ corrections: agy hooks get no prompt text. `integrations/reflect/` closes that g
 1. Copy `integrations/reflect/agy-reflect-capture.py`, `reflect_boost.py`, and `t3-reflect-harvest.py` to `~/.claude/scripts/`.
 2. Copy `hooks.windows.json` or `hooks.macos.json` to `~/.gemini/config/hooks.json` (merge it if
    that file exists).
-3. Open a new agy window. For T3 Code (where `agy` runs without hooks), run `python3 ~/.claude/scripts/t3-reflect-harvest.py` on a schedule (for example a T3 Code scheduled task every 6 hours) to harvest human prompts (`createdBy == "user"`) across Neon, Claude Code, and Oh My Pi straight from `~/.t3/userdata/statev2.sqlite` into the same per-project queues.
+3. Open a new agy window. T3 Code stores messages in a separate local database on each device.
+   Run `python3 ~/.claude/scripts/t3-reflect-harvest.py --since-hours 24` every six hours on each
+   device to capture corrections across T3 providers. Use `python` on Windows.
+4. Pull shared rules before staging. Run the script with
+   `--stage-review --shared-rules ~/.agent-rules/shared-rules.md` to capture the starting document.
+   Review the prompts and queues. Save durable rules and finish syncing. Acknowledge with
+   `--ack-review TOKEN --queue-items N` using the printed token. Shared edits are detected automatically.
+   For each project or machine-local rule include `--saved "path/to/CLAUDE.md#L3-L5"` with the
+   final line range. Use one source for mirrored edits. Acknowledge empty checks too. Repeat for
+   deferred batches. On failure, retry from staging. Legacy `--dump-recent` advances on output
+   unless paired with `--dry-run`.
+5. Use `--report` for a read-only daily summary per device. It separates the last 24 hours of
+   eligible messages from confirmed reviews, outstanding prompts and gaps in older history.
+   An outage can leave pending prompts older than 24 hours. A failed command means unavailable
+   data. Report it separately. Include each edit's full text and link to its document.
+6. Designate one device to compact the shared document when weekly maintenance is due or
+   it exceeds 12,000 bytes. Combine duplicates and preserve distinct preferences. Pass
+   `--prune-checked` at acknowledgement only after reviewing the document.
 
 Before each model call the hook reads the prompts agy logged in
 `~/.gemini/antigravity-cli/history.jsonl` since its last run. It gives each one to claude-reflect's
