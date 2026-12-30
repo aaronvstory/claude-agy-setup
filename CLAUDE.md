@@ -134,10 +134,16 @@ fits, and say what you checked. When the choice is not obvious, show the user th
 | `glm` (and the gauntlet legs) | Before every merge, inside `/gauntlet`. Run in the background, read the output file. | Mandatory |
 | `brainstorming` | Before any creative or feature work. Plan before you build. | Mandatory |
 | `writing-clearly-and-concisely`, `unslop` | Any prose a human reads. | Mandatory |
-| `claude-reflect` (plugin) | Captures corrections. When the session starts with pending learnings or the user corrected you, run `/reflect` yourself at the next work boundary and before context compacts, and bank every real learning without asking. Report what you banked. | Mandatory |
+| `claude-reflect` (plugin) | Capture durable corrections at work boundaries and before compaction. In interactive sessions quote each rule you changed, name any removals and link the edited document. | Mandatory |
 | `vercel-react-best-practices` | Writing or reviewing React / Next.js. | Auto |
 | `impeccable` before the first UI file, `better-*` while building, `better-interface` after it renders | Any UI: apps, pages, dashboards, components. See "Design work" below. | Mandatory |
 | `tailwind-design-system` | Tailwind v4 tokens and theming. | Auto |
+
+For scheduled T3 reviews, use `--report` to check each device's last 24 hours of activity
+independently of its review checkpoint. An empty batch can mean all prompts were reviewed.
+Flag gaps or failed reads as unverified. Include every edit from `changes` in the daily digest
+with a link to its document. Review shared rules weekly and before adding more. Merge duplicates
+and remove only proven stale advice. Keep distinct preferences intact.
 
 ## Design work: never from model defaults
 

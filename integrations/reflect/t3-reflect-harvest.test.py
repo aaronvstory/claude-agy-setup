@@ -82,7 +82,7 @@ with tempfile.TemporaryDirectory() as tmp:
     conn.execute("INSERT INTO orchestration_v2_projection_threads VALUES ('t2', 'p1', 'claudeAgent', '2026-12-01T00:00:00Z')")
     conn.execute("INSERT INTO orchestration_v2_projection_threads VALUES ('t3', 'p1', 'claudeAgent', NULL)")
 
-    t_base = datetime.now(timezone.utc) - timedelta(hours=1)
+    t_base = datetime.now(timezone.utc) - timedelta(hours=2)
     ts = lambda mins: (t_base + timedelta(minutes=mins)).strftime("%Y-%m-%dT%H:%M:%S.000Z")
     msgs = [
         ("m1", "t1", "user", ts(0), json.dumps({
@@ -162,6 +162,87 @@ with tempfile.TemporaryDirectory() as tmp:
     assert d2["count"] == 2 and rstate.exists(), d2
     d3 = harvester.dump_recent(db, rstate, since_hours=24, backfill=False, dry_run=False)
     assert d3["count"] == 0, d3
+    harvester.dump_recent(db, rstate, include_claude=False)
+    assert harvester.dump_recent(db, rstate)["count"] == 0, "provider filter lost reviewed IDs"
+
+    # A broken source must not look like an uneventful six-hour check.
+    review = tmp / "cycle.state"
+    def cli(*flags, source=db, ok=True):
+        p = subprocess.run(
+            [sys.executable, "-B", str(HERE / "t3-reflect-harvest.py"), "--db", str(source),
+             "--review-state", str(review), *flags], capture_output=True, text=True,
+        )
+        assert (p.returncode == 0) == ok, (p.returncode, p.stderr, p.stdout[:80])
+        return p.stdout
+
+    for mode in ("--dry-run", "--dump-recent", "--report"):
+        assert "0 prompts" not in cli(mode, source=tmp / "missing.sqlite", ok=False)
+
+    # Interrupting a scheduled review must leave its prompts available. Only the
+    # acknowledged batch counts, even if messages arrive while it is being read.
+    rules = tmp / "shared-rules.md"
+    rules.write_text("# Shared\n- Old build advice\n- Keep this\n", encoding="utf-8")
+    def stage():
+        out = cli("--stage-review", "--shared-rules", str(rules))
+        assert "2 human prompts" in out
+        return out.split("review-token: ")[1].split()[0]
+
+    abandoned = stage()
+    assert harvester.report(db, review, 1)["pending"] == 2, "staged rows aged out before retry"
+    token = stage()
+    cli("--ack-review", abandoned, ok=False)
+    assert not review.exists()
+    # Topic labels and clipping previously hid the actual rule changes.
+    doc = ws / "CLAUDE.md"
+    doc.write_text("# Project\n- Test upgrades\n  on both platforms.\n", encoding="utf-8")
+    rule = "- Keep builds reproducible. " + "Preserve the build inputs. " * 5 + "Verify the result."
+    rules.write_text("# Shared\n" + rule + "\n- Keep this\n", encoding="utf-8")
+    cli("--ack-review", token, "--saved", str(doc) + "#L99", ok=False)
+    # Restaging after a failed sync must retain the original before-image.
+    token = cli("--stage-review", "--shared-rules", str(rules)).split("review-token: ")[1].split()[0]
+    assert not review.exists()
+    with sqlite3.connect(db) as conn:
+        conn.execute("INSERT INTO orchestration_v2_projection_messages VALUES (?,?,?,?,?)",
+                     ("late", "t1", "user", ts(3), json.dumps({"createdBy": "user", "text": "late arrival"})))
+    conn.close()
+    cli("--ack-review", token, "--queue-items", "1", "--saved", str(doc) + "#L2-L3", "--prune-checked")
+    cli("--ack-review", token, ok=False)
+    snapshot = review.read_bytes()
+    report = json.loads(cli("--report"))
+    assert report["eligible"] == 3 and report["pending"] == 1, report
+    assert report["reviewed"] == 2 and report["queue_items"] == 1, report
+    shared, project = report["changes"]
+    assert shared["before"] == "- Old build advice" and shared["after"] == rule
+    assert shared["line"] == 2 and "Keep this" not in shared["after"]
+    assert project["document"] == "myrepo/CLAUDE.md" and project["line"] == 2
+    assert project["after"] == "- Test upgrades\n  on both platforms."
+    assert report["last_prune"] and not report["prune_due"]
+    assert b"late arrival" not in snapshot and b"bare cloc" not in snapshot
+    assert review.read_bytes() == snapshot
+    late = cli("--stage-review")
+    assert "1 human prompt" in late and "late arrival" in late
+    cli("--ack-review", late.split("review-token: ")[1].split()[0])
+    report = json.loads(cli("--report"))
+    assert report["pending"] == 0 and report["reviewed"] == 3, report
+    assert "0 human prompts" in cli("--stage-review")
+
+    # On upgrade, IDs evicted by the old cap are unverifiable. Do not count
+    # them as pending or replay them after the next successful batch.
+    capped = tmp / "capped.state"
+    original_cap = harvester.LEGACY_MAX_SEEN
+    harvester.LEGACY_MAX_SEEN = 2
+    try:
+        capped.write_text(json.dumps({"last_ts": ts(4), "seen": ["late", "m7"]}))
+        first = harvester.report(db, capped, 24)
+        assert first["pending"] == 0 and first["unverified"] == 1, first
+        with sqlite3.connect(db) as conn:
+            conn.execute("INSERT INTO orchestration_v2_projection_messages VALUES (?,?,?,?,?)",
+                         ("new", "t1", "user", ts(8), json.dumps({"createdBy": "user", "text": "next"})))
+        conn.close()
+        assert harvester.dump_recent(db, capped)["count"] == 1
+        assert harvester.dump_recent(db, capped)["count"] == 0
+    finally:
+        harvester.LEGACY_MAX_SEEN = original_cap
 
     # Verify deferred prompts are never lost when trailing noise has a newer timestamp.
     db_def = tmp / "deferred.sqlite"
