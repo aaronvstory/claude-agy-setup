@@ -135,7 +135,7 @@ def save_state(path, last_ts, seen, tracked_since, cycle=None):
     write_json(path, state)
 
 
-def fetch_user_prompts(db_path, since_ts, include_claude=True):
+def fetch_user_prompts(db_path, since_ts, include_claude=True, skipped=None):
     uri = db_path.resolve().as_uri() + "?mode=ro"
     conn = sqlite3.connect(uri, uri=True, timeout=5)
     try:
@@ -154,15 +154,20 @@ def fetch_user_prompts(db_path, since_ts, include_claude=True):
     finally:
         conn.close()
     out = []
+    malformed = 0
     for msg_id, created_at, provider, workspace, payload_json in rows:
         if not include_claude and provider == "claudeAgent":
             continue  # Claude Code UserPromptSubmit hooks already run inside T3 Code
-        d = json.loads(payload_json)
-        if not isinstance(d, dict) or not d.get("createdBy"):
-            raise ValueError("unrecognized T3 message format")
-        if d["createdBy"] != "user" or d.get("scheduledTaskId"):
+        try:
+            d = json.loads(payload_json or "null")
+        except (TypeError, ValueError):
+            d = None
+        if isinstance(d, dict) and (d.get("scheduledTaskId") or d.get("delegatedCompletion") or d.get("senderThreadId")):
             continue
-        if d.get("delegatedCompletion") or d.get("senderThreadId"):
+        if not isinstance(d, dict) or not d.get("createdBy"):
+            malformed += 1
+            continue
+        if d["createdBy"] != "user":
             continue
         text = str(d.get("text") or "").strip()
         if not text or text.startswith("/"):
@@ -174,25 +179,36 @@ def fetch_user_prompts(db_path, since_ts, include_claude=True):
             "workspace": workspace or "",
             "text": text,
         })
+    if malformed:
+        if malformed == len(rows):
+            raise ValueError("unrecognized T3 message format")
+        print(f"t3-reflect: {malformed} unreadable messages", file=sys.stderr)
+        if skipped is not None:
+            skipped["unreadable"] = malformed
     return out
 
 
-def scan_window(db_path, state_path, since_hours, backfill, include_claude):
+def scan_window(db_path, state_path, since_hours, backfill, include_claude, skipped=None):
     """Catch up after outages and rescan the overlap for late T3 writes."""
     state = {} if backfill else read_state(state_path)
     cutoff = hours_ago(since_hours)
     cursor = state.get("last_ts", cutoff)
     previous = state.get("seen", [])
     start = min(cutoff, cursor)
-    rows = fetch_user_prompts(db_path, start, include_claude)
+    if not backfill:
+        start = min(start, prior_batch(state_path).get("tracked_since", start))
+    rows = fetch_user_prompts(db_path, start, skipped=skipped)
     # Older releases kept only the last 500 IDs. Don't replay an evicted
     # prefix when upgrading a busy installation.
     tracked = max(start, state.get("tracked_since", start))
     if "tracked_since" not in state and len(previous) == LEGACY_MAX_SEEN:
-        first = next((r["created_at"] for r in rows if r["id"] == previous[0]), start)
+        retained = set(previous)
+        first = next((r["created_at"] for r in rows if r["id"] in retained), cursor)
         tracked = min(first, cursor)
     # Retain every ID in the overlap, even during a busy day.
     active = {row["id"] for row in rows}
+    if not include_claude:
+        rows = [r for r in rows if r["provider"] != "claudeAgent"]
     return cursor, [mid for mid in previous if mid in active], tracked, rows
 
 
@@ -261,11 +277,13 @@ def harvest(db_path, state_path, since_hours=168, backfill=False, dry_run=False,
 
         if dry_run:
             queued += 1
-            print(f"[dry-run] ({row['provider']}) {redact_text(Path(ws).name)}: {redact_text(text)[:80]!r}")
+            label = "(no-repo)" if Path(ws).resolve() == HOME.resolve() else redact_text(Path(ws).name)
+            print(f"[dry-run] ({row['provider']}) {label}: {redact_text(text)[:80]!r}")
             continue
 
         if not Path(ws).is_dir():
             failed += 1
+            newest_ts = min(newest_ts, row["created_at"])
             advance_ts = False
             continue
 
@@ -292,6 +310,7 @@ def harvest(db_path, state_path, since_hours=168, backfill=False, dry_run=False,
                 newest_ts = row["created_at"]
         else:
             failed += 1
+            newest_ts = min(newest_ts, row["created_at"])
             advance_ts = False
 
     if not dry_run and rows:
@@ -345,7 +364,7 @@ def load_pii_terms_regex(path=None):
     except FileNotFoundError:
         pass
     except OSError as exc:
-        print(f"t3-reflect-harvest: cannot read redaction terms ({type(exc).__name__})", file=sys.stderr)
+        raise SystemExit(f"t3-reflect-harvest: cannot read redaction terms ({type(exc).__name__})")
     rx = _compile_terms_regex(terms)
     if use_default:
         _PII_TERMS_CACHE = rx or False
@@ -407,6 +426,7 @@ def dump_recent(db_path, state_path, since_hours=12, backfill=False, dry_run=Fal
                     newest_ts = row["created_at"]
             continue
         if kept >= max_prompts:
+            newest_ts = min(newest_ts, row["created_at"])
             deferred += 1
             continue
         raw_ws = row["workspace"]
@@ -440,6 +460,14 @@ def revision(path):
     return hashlib.sha256(path.read_bytes()).hexdigest() if path.exists() else None
 
 
+def prior_batch(path):
+    try:
+        batch = json.loads(pending_file(path).read_text(encoding="utf-8"))
+    except (FileNotFoundError, ValueError):
+        return {}
+    return batch if isinstance(batch, dict) and batch.get("base") == revision(path) else {}
+
+
 def shared_lines(path):
     if path.name != "shared-rules.md":
         raise ValueError("expected shared-rules.md")
@@ -469,7 +497,11 @@ def saved_rule(ref):
     snippet = "\n".join(lines[start-1:end])
     if end > len(lines) or not snippet.strip():
         raise ValueError("missing or empty rule range")
-    label = path.absolute().parent.name + "/" + path.name
+    parent = path.parent.resolve()
+    project = parent.name
+    if project == ".claude" and parent != (HOME / ".claude").resolve():
+        project = parent.parent.name + "/.claude"
+    label = project + "/" + path.name
     return {"document": redact_text(label, extra_terms=[HOME.name]), "line": start,
             "before": "", "after": redact_text(snippet, extra_terms=[HOME.name])}
 
@@ -486,21 +518,19 @@ def stage_review(path, result, base, shared=None):
         "token": token, "base": base, "last_ts": last_ts, "seen": seen,
         "count": result["count"], "tracked_since": tracked,
     }
-    pending = pending_file(path)
-    prior = json.loads(pending.read_text(encoding="utf-8")) if pending.exists() else {}
-    if prior.get("base") == base and "shared" in prior:
-        # A retry can arrive after edits landed but before sync finished.
-        batch.update(shared=prior["shared"], before=prior["before"])
-        shared = Path(prior["shared"])
     if shared:
-        shared = shared.expanduser().absolute()
-        if "before" not in batch:
-            batch["shared"] = str(shared).replace(str(HOME), "~")
-            batch["before"] = shared_lines(shared)
+        shared = shared.expanduser().resolve()
+        try:
+            batch["shared"] = "~/" + shared.relative_to(HOME.resolve()).as_posix()
+        except ValueError:
+            batch["shared"] = str(shared)
+        # A retry can arrive after edits landed but before sync finished.
+        prior = prior_batch(path)
+        batch["before"] = prior["before"] if prior.get("shared") == batch["shared"] else shared_lines(shared)
         previous = last_prune(read_state(path).get("cycles", []))
         due = not previous or previous <= hours_ago(7 * 24) or shared.stat().st_size > 12000
         print(f"shared-rules.md: {shared.stat().st_size} bytes, prune due: {due}")
-    write_json(pending, batch)
+    write_json(pending_file(path), batch)
     print(f"review-token: {token}")
 
 
@@ -513,7 +543,8 @@ def acknowledge(path, token, queue_items, saved, prune_checked=False):
         raise ValueError("stale review, stage again")
     changes = []
     if "shared" in batch:
-        changes = shared_changes(Path(batch["shared"]).expanduser(), batch["before"])
+        shared = Path(batch["shared"]).expanduser()
+        changes = shared_changes(shared, batch["before"])
     elif prune_checked:
         raise ValueError("stage with --shared-rules before recording maintenance")
     changes.extend(saved_rule(ref) for ref in saved)
@@ -522,15 +553,20 @@ def acknowledge(path, token, queue_items, saved, prune_checked=False):
         "reviewed": batch["count"], "queue_items": queue_items,
         "changes": changes, "prune_checked": prune_checked,
     }
+    if "shared" in batch:
+        cycle["shared_bytes"] = shared.stat().st_size
     save_state(path, batch["last_ts"], batch["seen"], batch["tracked_since"], cycle)
     pending.unlink()
     print(f"Review recorded: {batch['count']} prompts, {queue_items} queue items, {len(changes)} edits")
+    if changes:
+        print(json.dumps({"changes": changes}))
 
 
 def report(db_path, path, hours):
     """Count activity independently of the checkpoint. Never print prompt text."""
     cutoff = hours_ago(hours)
-    _, previous, tracked, rows = scan_window(db_path, path, hours, False, True)
+    skipped = {}
+    _, previous, tracked, rows = scan_window(db_path, path, hours, False, True, skipped)
     boost = load_boost_module()
     clean = [r for r in rows if not (boost.is_noise(r["text"]) if boost else FALLBACK_NOISE.match(r["text"]))]
     active = [r for r in clean if r["created_at"] >= cutoff]
@@ -538,20 +574,21 @@ def report(db_path, path, hours):
     cycles = read_state(path).get("cycles", [])
     checks = [c for c in cycles if c["at"] >= cutoff]
     pruned = last_prune(cycles)
+    size = next((c["shared_bytes"] for c in reversed(cycles) if "shared_bytes" in c), 0)
     return {
         "hours": hours, "eligible": len(active),
         "seen_in_window": sum(r["id"] in seen for r in active),
         "pending": sum(r["created_at"] >= tracked and r["id"] not in seen for r in clean),
-        "unverified": sum(r["created_at"] < tracked for r in active),
+        "unverified": sum(r["created_at"] < tracked and r["id"] not in seen for r in active) + skipped.get("unreadable", 0),
         "latest_in_window": active[-1]["created_at"] if active else None,
         "staged": pending_file(path).exists(),
         "last_success": cycles[-1]["at"] if cycles else None,
         "checks": len(checks),
         "reviewed": sum(c["reviewed"] for c in checks),
         "queue_items": sum(c["queue_items"] for c in checks),
-        "last_prune": pruned, "prune_due": not pruned or pruned <= hours_ago(7 * 24),
+        "last_prune": pruned, "prune_due": not pruned or pruned <= hours_ago(7 * 24) or size > 12000,
         "changes": [edit for c in checks for edit in c.get("changes", [])],
-        "saved": [s for c in checks for s in c.get("saved", [])],  # legacy labels only
+        "saved": [redact_text(s) for c in checks for s in c.get("saved", [])],  # legacy labels only
     }
 
 

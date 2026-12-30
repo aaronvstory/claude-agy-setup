@@ -82,7 +82,7 @@ with tempfile.TemporaryDirectory() as tmp:
     conn.execute("INSERT INTO orchestration_v2_projection_threads VALUES ('t2', 'p1', 'claudeAgent', '2026-12-01T00:00:00Z')")
     conn.execute("INSERT INTO orchestration_v2_projection_threads VALUES ('t3', 'p1', 'claudeAgent', NULL)")
 
-    t_base = datetime.now(timezone.utc) - timedelta(hours=1)
+    t_base = datetime.now(timezone.utc) - timedelta(hours=2)
     ts = lambda mins: (t_base + timedelta(minutes=mins)).strftime("%Y-%m-%dT%H:%M:%S.000Z")
     msgs = [
         ("m1", "t1", "user", ts(0), json.dumps({
@@ -162,6 +162,8 @@ with tempfile.TemporaryDirectory() as tmp:
     assert d2["count"] == 2 and rstate.exists(), d2
     d3 = harvester.dump_recent(db, rstate, since_hours=24, backfill=False, dry_run=False)
     assert d3["count"] == 0, d3
+    harvester.dump_recent(db, rstate, include_claude=False)
+    assert harvester.dump_recent(db, rstate)["count"] == 0, "provider filter lost reviewed IDs"
 
     # A broken source must not look like an uneventful six-hour check.
     review = tmp / "cycle.state"
@@ -186,6 +188,7 @@ with tempfile.TemporaryDirectory() as tmp:
         return out.split("review-token: ")[1].split()[0]
 
     abandoned = stage()
+    assert harvester.report(db, review, 1)["pending"] == 2, "staged rows aged out before retry"
     token = stage()
     cli("--ack-review", abandoned, ok=False)
     assert not review.exists()
