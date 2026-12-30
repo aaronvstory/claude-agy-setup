@@ -25,9 +25,11 @@ import json
 import os
 import re
 import secrets
+import socket
 import sqlite3
 import subprocess
 import sys
+import tempfile
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -120,9 +122,9 @@ def hours_ago(hours):
 
 def write_json(path, data):
     path.parent.mkdir(parents=True, exist_ok=True)
-    tmp = path.with_name(path.name + f".tmp.{os.getpid()}")
-    tmp.write_text(json.dumps(data, indent=2), encoding="utf-8")
-    tmp.replace(path)
+    with tempfile.NamedTemporaryFile(dir=path.parent, delete=False) as f:
+        f.write(json.dumps(data, indent=2).encode("utf-8"))
+    Path(f.name).replace(path)
 
 
 def save_state(path, last_ts, seen, tracked_since, cycle=None):
@@ -195,6 +197,9 @@ def scan_window(db_path, state_path, since_hours, backfill, include_claude, skip
     cursor = state.get("last_ts", cutoff)
     previous = state.get("seen", [])
     start = min(cutoff, cursor)
+    if cursor < cutoff and "tracked_since" in state:
+        # After a long outage, keep the overlap from the last successful scan.
+        start = min(cursor, state["tracked_since"])
     if not backfill:
         start = min(start, prior_batch(state_path).get("tracked_since", start))
     rows = fetch_user_prompts(db_path, start, skipped=skipped)
@@ -355,7 +360,7 @@ def load_pii_terms_regex(path=None):
     target = DEFAULT_PII_TERMS if path is None else Path(path)
     if use_default and _PII_TERMS_CACHE is not None:
         return _PII_TERMS_CACHE or None
-    terms = []
+    terms = [HOME.name, socket.gethostname().split(".")[0]]
     try:
         for line in target.read_text(encoding="utf-8").splitlines():
             s = line.strip()
@@ -363,7 +368,7 @@ def load_pii_terms_regex(path=None):
                 terms.append(s)
     except FileNotFoundError:
         pass
-    except OSError as exc:
+    except (OSError, UnicodeError) as exc:
         raise SystemExit(f"t3-reflect-harvest: cannot read redaction terms ({type(exc).__name__})")
     rx = _compile_terms_regex(terms)
     if use_default:
@@ -471,7 +476,7 @@ def prior_batch(path):
 def shared_lines(path):
     if path.name != "shared-rules.md":
         raise ValueError("expected shared-rules.md")
-    return redact_text(path.read_text(encoding="utf-8-sig"), extra_terms=[HOME.name]).splitlines()
+    return redact_text(path.read_text(encoding="utf-8-sig")).splitlines()
 
 
 def shared_changes(path, before):
@@ -490,10 +495,12 @@ def saved_rule(ref):
     if not match:
         raise ValueError("--saved requires a document and line range, e.g. CLAUDE.md#L4-L5")
     path = Path(match[1]).expanduser()
-    if path.name not in ("CLAUDE.md", "AGENTS.md", "GEMINI.md"):
+    allowed = ("CLAUDE.md", "AGENTS.md", "GEMINI.md")
+    target = path.resolve()
+    if path.name not in allowed or target.name not in allowed or target.parent != path.parent.resolve():
         raise ValueError("unsupported rule document")
     start, end = int(match[2]), int(match[3] or match[2])
-    lines = path.read_text(encoding="utf-8-sig").splitlines()
+    lines = target.read_text(encoding="utf-8-sig").splitlines()
     snippet = "\n".join(lines[start-1:end])
     if end > len(lines) or not snippet.strip():
         raise ValueError("missing or empty rule range")
@@ -502,8 +509,7 @@ def saved_rule(ref):
     if project == ".claude" and parent != (HOME / ".claude").resolve():
         project = parent.parent.name + "/.claude"
     label = project + "/" + path.name
-    return {"document": redact_text(label, extra_terms=[HOME.name]), "line": start,
-            "before": "", "after": redact_text(snippet, extra_terms=[HOME.name])}
+    return {"document": redact_text(label), "line": start, "before": "", "after": redact_text(snippet)}
 
 
 def last_prune(cycles):

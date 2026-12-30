@@ -96,8 +96,8 @@ corrections: agy hooks get no prompt text. `integrations/reflect/` closes that g
 2. Copy `hooks.windows.json` or `hooks.macos.json` to `~/.gemini/config/hooks.json` (merge it if
    that file exists).
 3. Open a new agy window. T3 Code stores messages in a separate local database on each device.
-   Run `python3 ~/.claude/scripts/t3-reflect-harvest.py --since-hours 24` every six hours on each
-   device to capture corrections across T3 providers. Use `python` on Windows.
+   Schedule steps 3 and 4 together every six hours per device. Start with the queue capture command
+   `python3 ~/.claude/scripts/t3-reflect-harvest.py --since-hours 24`. Use `python` on Windows.
 4. Pull shared rules before staging. Run the script with
    `--stage-review --shared-rules ~/.agent-rules/shared-rules.md` to capture the starting document.
    Review the prompts and queues. Save durable rules and finish syncing. Acknowledge with
