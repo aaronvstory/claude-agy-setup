@@ -11,12 +11,9 @@ allowed-tools:
     Glob,
     WebSearch,
     WebFetch,
-    mcp__sequential-thinking,
     mcp__agent-zero,
     mcp__claude-in-chrome,
     mcp__exa,
-    mcp__context7,
-    mcp__deepwiki,
   ]
 description: "Full autonomous investigation of a project using ALL tools (A0, Gemini, Codex, Chrome)"
 argument-hint: "[project-path] or blank for current directory"

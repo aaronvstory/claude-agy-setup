@@ -155,9 +155,7 @@ Before any code changes or solutions:
    - What's the root cause vs symptoms?
    - Have we seen this before? Check memories and past solutions.
 
-5. **Document your understanding**
-   Use `mcp__sequential-thinking__sequentialthinking` to work through complex analysis.
-   Write notes to yourself about what you've learned.
+5. Record what the evidence shows and what remains uncertain.
 
 ### Phase 2: Strategic Planning
 
